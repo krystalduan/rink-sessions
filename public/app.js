@@ -1,0 +1,464 @@
+// Rink Sessions front end: no build step, no dependencies.
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Mon → Sun
+
+// ---------- date helpers (dates are 'YYYY-MM-DD' strings, Sydney wall-clock) ----------
+const toD = (s) => new Date(`${s}T12:00:00Z`);
+const fromD = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = toD(s); d.setUTCDate(d.getUTCDate() + n); return fromD(d); };
+const dow = (s) => toD(s).getUTCDay();
+const mondayOf = (s) => addDays(s, -((dow(s) + 6) % 7));
+const firstOfMonth = (s) => `${s.slice(0, 7)}-01`;
+const addMonths = (s, n) => { const d = toD(firstOfMonth(s)); d.setUTCMonth(d.getUTCMonth() + n); return fromD(d); };
+const dayNum = (s) => Number(s.slice(8));
+const monthIdx = (s) => Number(s.slice(5, 7)) - 1;
+const mins = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const fmtTime = (hhmm) => {
+  const h = Number(hhmm.slice(0, 2)), m = hhmm.slice(3);
+  return `${h % 12 || 12}${m === '00' ? '' : `:${m}`}${h < 12 ? 'am' : 'pm'}`;
+};
+const fmtRange = (s) => `${fmtTime(s.start)}–${fmtTime(s.end)}`;
+const longDate = (s) => `${DAYS_LONG[dow(s)]} ${dayNum(s)} ${MONTHS[monthIdx(s)]}`;
+
+// ---------- persisted UI prefs (best effort) ----------
+const prefs = {
+  get(k, d) { try { const v = localStorage.getItem(`rs.${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(`rs.${k}`, JSON.stringify(v)); } catch { /* private mode */ } },
+};
+
+const state = {
+  meta: null,
+  view: ['week', 'month'].includes(new URLSearchParams(location.search).get('view')) ? new URLSearchParams(location.search).get('view') : prefs.get('view', 'week'),
+  anchor: null,
+  selected: null,
+  rinks: new Set(prefs.get('rinks', [])),
+  cats: new Set(prefs.get('cats', ['public', 'figure'])),
+  opsMode: prefs.get('opsMode', 'flag'),
+  token: prefs.get('token', null),
+  planned: new Set(prefs.get('planned', [])), // session ids; personal, kept in this browser
+  plannedOnly: false,
+  ops: [],
+  sessions: [],
+  sources: {},
+  loadedKey: null,
+  loading: false,
+  error: null,
+};
+
+// ---------- API ----------
+async function api(path, { method = 'GET', body } = {}) {
+  const headers = { accept: 'application/json' };
+  if (body) headers['content-type'] = 'application/json';
+  if (state.token) headers.authorization = `Bearer ${state.token}`;
+  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || `HTTP ${res.status}`); e.status = res.status; throw e; }
+  return data;
+}
+
+function visibleRange() {
+  if (state.view === 'week') { const from = mondayOf(state.anchor); return { from, to: addDays(from, 6) }; }
+  const first = firstOfMonth(state.anchor);
+  const from = mondayOf(first);
+  const last = addDays(addMonths(first, 1), -1);
+  return { from, to: addDays(mondayOf(last), 6) };
+}
+
+async function loadSessions() {
+  const { from, to } = visibleRange();
+  const key = `${from}|${to}`;
+  if (key === state.loadedKey) return;
+  state.loadedKey = key; state.loading = true; state.error = null; render();
+  try {
+    const data = await api(`/api/sessions?from=${from}&to=${to}`);
+    if (state.loadedKey !== key) return; // user navigated away meanwhile
+    state.sessions = data.sessions; state.sources = data.sources;
+  } catch (e) {
+    state.error = e.message; state.sessions = [];
+  } finally {
+    if (state.loadedKey === key) { state.loading = false; render(); }
+  }
+}
+
+// ---------- ops matching ----------
+function clashes(s) {
+  return state.ops.filter((p) =>
+    (p.rinks.includes('all') || p.rinks.includes(s.rink)) &&
+    p.rules.some((r) => r.days.includes(s.dow) && s.start < r.end && s.end > r.start));
+}
+
+function visibleSessions() {
+  return state.sessions
+    .filter((s) => state.rinks.has(s.rink) && state.cats.has(s.category))
+    .map((s) => ({ ...s, clash: state.opsMode === 'off' ? [] : clashes(s), planned: state.planned.has(s.id) }))
+    // A session you've planned stays visible even when ops are set to "Hide".
+    .filter((s) => s.planned || !(state.opsMode === 'hide' && s.clash.length))
+    .filter((s) => !state.plannedOnly || s.planned);
+}
+
+function togglePlanned(id) {
+  state.planned.has(id) ? state.planned.delete(id) : state.planned.add(id);
+  // Drop plans for dates more than a month in the past so storage doesn't grow forever.
+  const cutoff = addDays(state.meta.today, -31);
+  for (const p of state.planned) if (p.split(':')[1] < cutoff) state.planned.delete(p);
+  prefs.set('planned', [...state.planned]);
+}
+
+const cls = (s) => [s.clash.length && 'clash', s.planned && 'planned'].filter(Boolean).join(' ');
+const plannedTag = (s) => s.planned ? '<span class="planned-tag">✓ Planned visit</span>' : '';
+
+const rinkOf = (id) => state.meta.rinks.find((r) => r.id === id);
+const rkStyle = (s) => `--rk: var(--rk-${s.rink}); --fill: var(--fill-${s.rink})`;
+function skates(s, { long = false } = {}) {
+  if (!s.busy) return long ? '<span class="skates none">Not rated yet</span>' : '';
+  const scale = state.meta.busyScale.find((b) => b.level === s.busy.level);
+  return `<span class="skates" title="${esc(`${scale.label} · ${scale.range}`)}">${'⛸'.repeat(s.busy.level)}</span>${long ? ` ${esc(scale.label)} · ${esc(scale.range)}` : ''}`;
+}
+const clashTag = (s) => s.clash.length ? `<span class="clash-tag">⚠ ${esc(s.clash.map((p) => p.name).join(', '))}</span>` : '';
+
+// ---------- render ----------
+function render() {
+  const { meta } = state;
+  if (!meta) return;
+
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.opsMode)));
+
+  const enabled = meta.rinks.filter((r) => r.enabled);
+  const allOn = enabled.every((r) => state.rinks.has(r.id));
+  $('#rink-chips').innerHTML =
+    `<button class="chip" data-rink="all" aria-pressed="${allOn}">All</button>` +
+    meta.rinks.map((r) => `<button class="chip" data-rink="${r.id}" aria-pressed="${state.rinks.has(r.id)}" ${r.enabled ? '' : 'disabled title="Coming soon"'}>
+      <span class="dot" style="--c: var(--rk-${r.id})"></span>${esc(r.short)}${r.enabled ? '' : ' · soon'}</button>`).join('');
+  $('#cat-chips').innerHTML = meta.categories.map((c) =>
+    `<button class="chip" data-cat="${c.id}" aria-pressed="${state.cats.has(c.id)}">${esc(c.label)}</button>`).join('') +
+    `<button class="chip chip-planned" data-planned-only aria-pressed="${state.plannedOnly}">✓ Planned only${state.planned.size ? ` (${state.planned.size})` : ''}</button>`;
+
+  const edit = $('#edit-btn');
+  edit.textContent = state.token ? 'Editing on' : 'Edit';
+  edit.classList.toggle('on', !!state.token);
+
+  const { from } = visibleRange();
+  $('#range-title').textContent = state.view === 'week'
+    ? (() => { const to = addDays(from, 6); return monthIdx(from) === monthIdx(to)
+      ? `${dayNum(from)}–${dayNum(to)} ${MONTHS[monthIdx(to)]} ${to.slice(0, 4)}`
+      : `${dayNum(from)} ${MONTHS[monthIdx(from)].slice(0, 3)} – ${dayNum(to)} ${MONTHS[monthIdx(to)].slice(0, 3)} ${to.slice(0, 4)}`; })()
+    : `${MONTHS[monthIdx(state.anchor)]} ${state.anchor.slice(0, 4)}`;
+
+  renderBanner();
+  const cal = $('#cal');
+  if (state.loading && !state.sessions.length) cal.innerHTML = '<div class="loading">Fetching the latest timetables…</div>';
+  else if (state.error) cal.innerHTML = `<div class="empty">Couldn't load sessions: ${esc(state.error)}</div>`;
+  else if (state.view === 'week') renderWeek(cal);
+  else renderMonth(cal);
+
+  const panel = $('#panel');
+  const showPanel = state.view === 'month';
+  panel.hidden = !showPanel;
+  $('#main').classList.toggle('with-panel', showPanel);
+  if (showPanel) renderPanel(panel);
+
+  $('#legend').innerHTML = '<b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
+  const times = Object.values(state.sources).map((s) => Date.parse(s.fetchedAt)).filter(Boolean);
+  const pending = Object.entries(state.sources).filter(([id, s]) => state.rinks.has(id) && s.pending?.length)
+    .map(([id, s]) => `${rinkOf(id).short} hasn't published ${s.pending.map((m) => MONTHS[Number(m.slice(5)) - 1]).join(', ')} yet`);
+  $('#status').textContent = [times.length && `Timetables checked ${ago(Math.min(...times))}`, ...pending].filter(Boolean).join(' · ');
+}
+
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+}
+
+function renderBanner() {
+  const msgs = [];
+  for (const [id, src] of Object.entries(state.sources)) {
+    if (!state.rinks.has(id) || src.ok) continue;
+    const r = rinkOf(id);
+    for (const e of src.errors) {
+      const [y, m] = e.month.split('-').map(Number);
+      msgs.push(`<b>${esc(r.short)}</b> ${esc(MONTHS[m - 1])} ${y}: ${e.stale ? 'showing the last copy we got; ' : 'not available; '}${esc(e.error)}`);
+    }
+  }
+  const b = $('#banner');
+  b.hidden = !msgs.length;
+  b.innerHTML = msgs.join('<br>');
+}
+
+function layoutLanes(list) {
+  // Side-by-side columns for overlapping sessions within a day.
+  const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+  const out = []; let cluster = []; let clusterEnd = '';
+  const flush = () => {
+    const lanes = [];
+    for (const s of cluster) {
+      let i = lanes.findIndex((end) => end <= s.start);
+      if (i < 0) { i = lanes.length; lanes.push(''); }
+      lanes[i] = s.end; out.push({ s, lane: i });
+    }
+    for (const o of out.slice(out.length - cluster.length)) o.lanes = lanes.length;
+    cluster = [];
+  };
+  for (const s of sorted) {
+    if (cluster.length && s.start >= clusterEnd) flush();
+    cluster.push(s); clusterEnd = cluster.length === 1 ? s.end : (s.end > clusterEnd ? s.end : clusterEnd);
+  }
+  if (cluster.length) flush();
+  return out;
+}
+
+function renderWeek(cal) {
+  const from = mondayOf(state.anchor);
+  const days = WEEK_ORDER.map((_, i) => addDays(from, i));
+  const list = visibleSessions();
+  let lo = 7, hi = 22;
+  for (const s of list) { lo = Math.min(lo, Math.floor(mins(s.start) / 60)); hi = Math.max(hi, Math.ceil(mins(s.end) / 60)); }
+  const hourPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour')) || 52;
+  const height = (hi - lo) * hourPx;
+  const y = (t) => ((mins(t) - lo * 60) / 60) * hourPx;
+  const today = state.meta.today;
+
+  let html = '<div class="week"><div class="wk-head"><div></div>' +
+    days.map((d) => `<div class="${d === today ? 'is-today' : ''}">${DAYS[dow(d)]}<b>${dayNum(d)}</b></div>`).join('') + '</div>';
+  html += `<div class="wk-body" style="height:${height}px"><div class="gutter">` +
+    Array.from({ length: hi - lo }, (_, i) => i ? `<span style="top:${i * hourPx}px">${fmtTime(`${String(lo + i).padStart(2, '0')}:00`)}</span>` : '').join('') + '</div>';
+  for (const d of days) {
+    html += `<div class="daycol ${d === today ? 'is-today' : ''}">`;
+    for (const { s, lane, lanes } of layoutLanes(list.filter((s) => s.date === d))) {
+      const top = y(s.start), h = Math.max(y(s.end) - top - 2, 22);
+      const w = 100 / lanes;
+      html += `<button class="ev ${cls(s)}" data-id="${esc(s.id)}" style="${rkStyle(s)};top:${top}px;height:${h}px;left:calc(${lane * w}% + 2px);width:calc(${w}% - 4px)"
+        title="${esc(`${s.kind} · ${rinkOf(s.rink).abbr} · ${fmtRange(s)}`)}">
+        <span class="t">${esc(s.kind)}</span><span class="r">${esc(rinkOf(s.rink).abbr)}</span>
+        <span class="m">${fmtRange(s)} ${skates(s)}</span>${plannedTag(s)}${clashTag(s)}</button>`;
+    }
+    html += '</div>';
+  }
+  html += '</div></div>';
+  cal.innerHTML = html;
+  if (!list.length && !state.loading) cal.insertAdjacentHTML('beforeend', '<div class="empty">No matching sessions this week.</div>');
+}
+
+function renderMonth(cal) {
+  const { from, to } = visibleRange();
+  const month = monthIdx(state.anchor);
+  const list = visibleSessions();
+  const byDay = Map.groupBy ? Map.groupBy(list, (s) => s.date) : list.reduce((m, s) => m.set(s.date, [...(m.get(s.date) || []), s]), new Map());
+  let html = '<div class="month"><div class="mo-head">' + WEEK_ORDER.map((d) => `<div>${DAYS[d]}</div>`).join('') + '</div><div class="mo-grid">';
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const items = byDay.get(d) || [];
+    const cellCls = [monthIdx(d) !== month && 'out', d === state.meta.today && 'is-today', d === state.selected && 'selected'].filter(Boolean).join(' ');
+    // Planned visits that would fall into "+N more" jump to the top of the cell so they're always visible.
+    const LIMIT = 4;
+    const hiddenPlanned = items.slice(LIMIT).filter((s) => s.planned);
+    const shown = (hiddenPlanned.length ? [...hiddenPlanned, ...items.filter((s) => !hiddenPlanned.includes(s))] : items).slice(0, LIMIT);
+    html += `<button class="cell ${cellCls}" data-day="${d}" aria-label="${esc(longDate(d))}, ${items.length} sessions"><span class="num">${dayNum(d)}</span>` +
+      shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${fmtTime(s.start)} ${esc(rinkOf(s.rink).abbr)} ${esc(s.kind)}</span>`).join('') +
+      (items.length > shown.length ? `<span class="more">+${items.length - shown.length} more</span>` : '') + '</button>';
+  }
+  cal.innerHTML = html + '</div></div>';
+}
+
+function cardHtml(s) {
+  return `<button class="card ${cls(s)}" data-id="${esc(s.id)}" style="${rkStyle(s)}">
+    <span class="row"><span class="time">${fmtRange(s)}</span>${skates(s)}</span>
+    <span>${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>
+    ${s.kind !== s.title ? `<span class="meta">${esc(s.title)}</span>` : ''}${plannedTag(s)}${clashTag(s)}</button>`;
+}
+
+function renderPanel(panel) {
+  const d = state.selected;
+  const items = visibleSessions().filter((s) => s.date === d);
+  panel.innerHTML = `<h3>${esc(longDate(d))}</h3>` +
+    (items.length ? `<div class="list">${items.map(cardHtml).join('')}</div>` : '<p class="hint">No matching sessions this day.</p>');
+}
+
+// ---------- session dialog (details + busyness editor) ----------
+function openSession(id) {
+  const s = visibleSessions().find((x) => x.id === id);
+  if (!s) return;
+  const dlg = $('#session-dlg');
+  const r = rinkOf(s.rink);
+  const weeklyKey = `${s.rink}|dow${s.dow}|${s.start}`;
+  const dateKey = `${s.rink}|${s.date}|${s.start}`;
+  dlg.innerHTML = `<div class="dlg-head"><div><h3>${esc(s.kind)} · ${esc(r.abbr)}</h3><p class="hint">${esc(longDate(s.date))}</p></div>
+      <button class="icon-btn" data-close aria-label="Close">×</button></div>
+    <div class="dlg-body">
+      ${s.clash.length ? `<div class="warn">⚠ Clashes with ops: ${esc(s.clash.map((p) => p.name).join(', '))}</div>` : ''}
+      <button class="btn plan-btn ${s.planned ? 'on' : ''}" data-plan aria-pressed="${s.planned}">${s.planned ? '✓ Planned visit · remove' : 'Plan to visit'}</button>
+      <dl class="kv"><dt>Time</dt><dd>${fmtRange(s)}</dd><dt>Rink</dt><dd>${esc(r.name)}</dd>
+        <dt>Listed as</dt><dd>${esc(s.title)}</dd>${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}<dt>Busyness</dt><dd>${skates(s, { long: true })}${s.busy?.scope === 'date' ? ' (this date only)' : ''}</dd></dl>
+      ${r.website ? `<a href="${esc(r.website)}" target="_blank" rel="noopener">Check the rink's own timetable ↗</a>` : ''}
+      ${state.token ? `<fieldset><legend>Set busyness</legend>
+        <div class="busy-pick">${state.meta.busyScale.map((b) => `<button data-level="${b.level}" aria-pressed="${s.busy?.level === b.level}" title="${esc(b.range)}">${'⛸'.repeat(b.level)}</button>`).join('')}
+          <button data-level="clear">Clear</button></div>
+        <label class="radio"><input type="radio" name="scope" value="weekly" ${s.busy?.scope !== 'date' ? 'checked' : ''}> Every ${DAYS_LONG[s.dow]} ${fmtTime(s.start)} session at ${esc(r.short)}</label>
+        <label class="radio"><input type="radio" name="scope" value="date" ${s.busy?.scope === 'date' ? 'checked' : ''}> Only ${esc(longDate(s.date))}</label>
+        <p class="hint">A one-date rating overrides the weekly one.</p></fieldset>`
+      : '<p class="hint">Turn on Edit (top right) to rate how busy this session gets.</p>'}
+    </div>`;
+  dlg.onclick = async (e) => {
+    if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
+    if (e.target.closest('[data-plan]')) { togglePlanned(s.id); dlg.close(); return render(); }
+    const btn = e.target.closest('[data-level]');
+    if (!btn) return;
+    const scope = $('input[name="scope"]:checked', dlg)?.value || 'weekly';
+    const level = btn.dataset.level === 'clear' ? null : Number(btn.dataset.level);
+    try {
+      await api('/api/busyness', { method: 'PUT', body: { key: scope === 'date' ? dateKey : weeklyKey, level } });
+      dlg.close();
+      state.loadedKey = null; await loadSessions();
+    } catch (err) { handleAuthError(err); }
+  };
+  dlg.showModal();
+}
+
+// ---------- ops profiles dialog ----------
+function openOps() {
+  const dlg = $('#ops-dlg');
+  let draft = structuredClone(state.ops);
+  const ro = !state.token;
+  const rinkOpts = (sel) => `<option value="all" ${sel === 'all' ? 'selected' : ''}>Any rink</option>` +
+    state.meta.rinks.map((r) => `<option value="${r.id}" ${sel === r.id ? 'selected' : ''}>${esc(r.short)}</option>`).join('');
+
+  const draw = () => {
+    dlg.innerHTML = `<div class="dlg-head"><div><h3>Ops profiles</h3><p class="hint">Sessions that overlap these windows get flagged (or hidden).</p></div>
+        <button class="icon-btn" data-close aria-label="Close">×</button></div>
+      <div class="dlg-body">
+        ${ro ? '<div class="readonly-note">Read-only. Turn on Edit to change profiles.</div>' : ''}
+        ${draft.map((p, pi) => `<div class="profile" data-pi="${pi}">
+          <div class="profile-top">
+            <input type="text" value="${esc(p.name)}" data-f="name" aria-label="Name" ${ro ? 'disabled' : ''}>
+            <select data-f="rink" aria-label="Rink" ${ro ? 'disabled' : ''}>${rinkOpts(p.rinks[0] || 'all')}</select>
+            ${ro ? '' : '<button class="btn danger" data-act="del-profile">Remove</button>'}
+          </div>
+          ${p.rules.map((r, ri) => `<div class="rule" data-ri="${ri}">
+            <div class="days">${WEEK_ORDER.map((d) => `<button data-day="${d}" aria-pressed="${r.days.includes(d)}" ${ro ? 'disabled' : ''}>${DAYS[d].slice(0, 2)}</button>`).join('')}</div>
+            <input type="time" value="${r.start}" data-f="start" aria-label="From" ${ro ? 'disabled' : ''}> to
+            <input type="time" value="${r.end}" data-f="end" aria-label="Until" ${ro ? 'disabled' : ''}>
+            ${ro ? '' : '<button class="icon-btn" data-act="del-rule" aria-label="Remove time window">×</button>'}
+          </div>`).join('')}
+          ${ro ? '' : '<div><button class="btn ghost" data-act="add-rule">+ Time window</button></div>'}
+        </div>`).join('') || '<p class="hint">No ops profiles yet.</p>'}
+        ${ro ? '' : '<div><button class="btn" data-act="add-profile">+ Add person</button></div>'}
+        <p class="hint" id="ops-err"></p>
+      </div>
+      <div class="dlg-foot"><button class="btn" data-close>${ro ? 'Close' : 'Cancel'}</button>${ro ? '' : '<button class="btn primary" data-act="save">Save</button>'}</div>`;
+  };
+
+  dlg.oninput = (e) => {
+    const pEl = e.target.closest('[data-pi]'); if (!pEl) return;
+    const p = draft[pEl.dataset.pi]; const f = e.target.dataset.f;
+    const rEl = e.target.closest('[data-ri]');
+    if (f === 'name') p.name = e.target.value;
+    if (f === 'rink') p.rinks = [e.target.value];
+    if (rEl && (f === 'start' || f === 'end')) p.rules[rEl.dataset.ri][f] = e.target.value;
+  };
+  dlg.onclick = async (e) => {
+    if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
+    const pEl = e.target.closest('[data-pi]'); const p = pEl && draft[pEl.dataset.pi];
+    const rEl = e.target.closest('[data-ri]');
+    const dayBtn = e.target.closest('[data-day]');
+    if (dayBtn && p && rEl) {
+      const r = p.rules[rEl.dataset.ri]; const d = Number(dayBtn.dataset.day);
+      r.days = r.days.includes(d) ? r.days.filter((x) => x !== d) : [...r.days, d];
+      return draw();
+    }
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'add-profile') draft.push({ id: crypto.randomUUID(), name: 'New person', rinks: ['all'], rules: [{ days: [6], start: '10:00', end: '12:00' }] });
+    if (act === 'del-profile') draft.splice(pEl.dataset.pi, 1);
+    if (act === 'add-rule') p.rules.push({ days: [], start: '18:00', end: '19:00' });
+    if (act === 'del-rule') p.rules.splice(rEl.dataset.ri, 1);
+    if (act === 'save') {
+      const bad = draft.flatMap((p) => p.rules).find((r) => !r.days.length || !r.start || !r.end || r.start >= r.end);
+      if (bad) { $('#ops-err', dlg).textContent = 'Each time window needs at least one day and an end time after its start time.'; return; }
+      try {
+        state.ops = (await api('/api/ops', { method: 'PUT', body: { profiles: draft } })).profiles;
+        dlg.close(); render();
+      } catch (err) { handleAuthError(err); $('#ops-err', dlg).textContent = err.message; }
+      return;
+    }
+    if (act) draw();
+  };
+  draw();
+  dlg.showModal();
+}
+
+// ---------- edit mode ----------
+function handleAuthError(err) {
+  if (err.status === 401) { state.token = null; prefs.set('token', null); render(); alert('Edit token was rejected. Turn Edit on again.'); }
+  else alert(err.message);
+}
+
+async function toggleEdit() {
+  if (state.token) { state.token = null; prefs.set('token', null); return render(); }
+  const t = prompt('Edit token (printed in the server console, or the ADMIN_TOKEN env var):');
+  if (!t) return;
+  state.token = t.trim();
+  try { await api('/api/admin/check'); prefs.set('token', state.token); render(); }
+  catch (err) { state.token = null; alert(err.status === 401 ? 'That token is wrong.' : err.message); render(); }
+}
+
+// ---------- events ----------
+function bind() {
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const view = t.closest('[data-view]')?.dataset.view;
+    if (view) { state.view = view; prefs.set('view', view); if (view === 'month') state.anchor = state.selected; loadSessions(); return render(); }
+    const mode = t.closest('[data-mode]')?.dataset.mode;
+    if (mode) { state.opsMode = mode; prefs.set('opsMode', mode); return render(); }
+    const rinkBtn = t.closest('[data-rink]');
+    if (rinkBtn) {
+      const id = rinkBtn.dataset.rink;
+      const enabled = state.meta.rinks.filter((r) => r.enabled).map((r) => r.id);
+      if (id === 'all') state.rinks = new Set(enabled);
+      else state.rinks.has(id) ? state.rinks.delete(id) : state.rinks.add(id);
+      prefs.set('rinks', [...state.rinks]); return render();
+    }
+    if (t.closest('[data-planned-only]')) { state.plannedOnly = !state.plannedOnly; return render(); }
+    const cat = t.closest('[data-cat]')?.dataset.cat;
+    if (cat) { state.cats.has(cat) ? state.cats.delete(cat) : state.cats.add(cat); prefs.set('cats', [...state.cats]); return render(); }
+    const day = t.closest('.cell[data-day]')?.dataset.day;
+    if (day) { state.selected = day; return render(); }
+    const id = t.closest('#cal [data-id], #panel [data-id]')?.dataset.id;
+    if (id) return openSession(id);
+  });
+  $('#prev').onclick = () => step(-1);
+  $('#next').onclick = () => step(1);
+  $('#today').onclick = () => { state.anchor = state.selected = state.meta.today; loadSessions(); render(); };
+  $('#ops-btn').onclick = openOps;
+  $('#edit-btn').onclick = toggleEdit;
+  document.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]') || /input|select|textarea/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+}
+
+function step(n) {
+  state.anchor = state.view === 'week' ? addDays(state.anchor, 7 * n) : addMonths(state.anchor, n);
+  if (state.view === 'month') state.selected = state.anchor.slice(0, 7) === state.meta.today.slice(0, 7) ? state.meta.today : state.anchor;
+  else state.selected = state.anchor;
+  loadSessions(); render();
+}
+
+async function init() {
+  bind();
+  try {
+    const [meta, ops] = await Promise.all([api('/api/meta'), api('/api/ops')]);
+    state.meta = meta; state.ops = ops.profiles || [];
+    state.anchor = state.selected = meta.today;
+    const enabled = meta.rinks.filter((r) => r.enabled).map((r) => r.id);
+    state.rinks = new Set([...state.rinks].filter((r) => enabled.includes(r)));
+    if (!state.rinks.size) state.rinks = new Set(enabled);
+    render();
+    await loadSessions();
+  } catch (e) {
+    $('#cal').innerHTML = `<div class="empty">Couldn't reach the server: ${esc(e.message)}</div>`;
+  }
+}
+init();

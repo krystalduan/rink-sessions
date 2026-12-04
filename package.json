@@ -1,0 +1,13 @@
+{
+  "name": "rink-sessions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sydney ice rink public & figure session calendar with ops avoider and busyness estimates",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  }
+}

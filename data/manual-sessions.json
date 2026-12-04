@@ -1,0 +1,12 @@
+[
+  {
+    "rink": "macquarie", "dow": 2, "start": "18:00", "end": "20:00",
+    "title": "Public Session",
+    "note": "Added manually: regular Tuesday general skating (not always on Macquarie's calendar)"
+  },
+  {
+    "rink": "macquarie", "dow": 2, "start": "20:30", "end": "22:00",
+    "title": "Public Flat Rate Session",
+    "note": "Added manually: regular Tuesday flat rate session (not always on Macquarie's calendar)"
+  }
+]
