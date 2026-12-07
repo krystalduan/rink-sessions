@@ -17,6 +17,8 @@ export const BUSY_SCALE = [
   { level: 5, label: 'Packed', range: '60+ skaters' },
 ];
 
+export const CATEGORIES = [{ id: 'public', label: 'Public, disco & cheap skate' }, { id: 'figure', label: 'Figure' }];
+
 /** Busyness keys: `${rink}|dow${0-6}|${HH:MM}` (every week) or `${rink}|${YYYY-MM-DD}|${HH:MM}` (one date). */
 export const weeklyKey = (s) => `${s.rink}|dow${s.dow}|${s.start}`;
 export const dateKey = (s) => `${s.rink}|${s.date}|${s.start}`;

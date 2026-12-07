@@ -23,9 +23,23 @@ Data lives in `data/*.json`:
 
 **People and planned visits are saved in each visitor's own browser**, never on the server or in the repo, so everyone starts with an empty list and manages their own. Use **People → Export / Import** to move them to another browser. An older `data/ops.json` (git-ignored) can be brought in with **Import**.
 
-## Deploying
+## Publishing on GitHub Pages (static, no server)
 
-It runs anywhere Node 20+ runs as a single always-on process (Render, Railway, Fly.io, a VPS). It won't work on Vercel or Netlify serverless functions, which can't keep files.
+The rinks publish monthly, so the public site is a static build refreshed on a schedule rather than a live server. `.github/workflows/pages.yml`:
+
+- runs on the **1st and 15th of each month**, on every push to `develop`, and from **Actions → Publish to GitHub Pages → Run workflow**
+- runs the tests, then `npm run build:static`, which fetches every rink once (the Monday before the 1st of this month to the end of the month after next) and writes `dist/` with the sessions saved as `dist/api/sessions.json`
+- **fails without publishing if a rink can't be read**, so the last good version stays live (GitHub emails you about the failed run)
+
+One-time setup: repo **Settings → Pages → Source: GitHub Actions**. The repo must be public (or on GitHub Pro). The site appears at `https://<user>.github.io/rink-sessions/`.
+
+In the static site, people and planned visits work as usual (they're in the browser); busyness ratings and manual sessions come from `data/*.json` at build time, so edit those files and push to update them. There's no Edit button.
+
+Try the build locally: `npm run build:static`, then serve `dist/` with any static file server.
+
+## Running as a live server instead
+
+`npm start` also runs anywhere Node 20+ runs as a single always-on process (Render, Railway, Fly.io, a VPS), with live fetching and the Edit button for busyness. It won't work on Vercel or Netlify serverless functions, which can't keep files.
 
 | Setting | Value |
 |---|---|

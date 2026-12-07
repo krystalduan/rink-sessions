@@ -24,6 +24,11 @@ const fmtTime = (hhmm) => {
 const fmtRange = (s) => `${fmtTime(s.start)}–${fmtTime(s.end)}`;
 const longDate = (s) => `${DAYS_LONG[dow(s)]} ${dayNum(s)} ${MONTHS[monthIdx(s)]}`;
 
+// Static mode (GitHub Pages build): sessions come from a pre-built file and there's no server to edit.
+const STATIC = document.documentElement.dataset.static === 'true';
+// "Today" in Sydney, from the viewer's clock (a static build can be days old).
+const todaySydney = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(new Date());
+
 // ---------- persisted UI prefs (best effort) ----------
 const prefs = {
   get(k, d) { try { const v = localStorage.getItem(`rs.${k}`); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -90,13 +95,19 @@ function visibleRange() {
   return { from, to: addDays(mondayOf(last), 6) };
 }
 
+let staticData = null;
+async function staticSessions(from, to) {
+  staticData ??= await api('api/sessions.json');
+  return { ...staticData, sessions: staticData.sessions.filter((s) => s.date >= from && s.date <= to) };
+}
+
 async function loadSessions() {
   const { from, to } = visibleRange();
   const key = `${from}|${to}`;
   if (key === state.loadedKey) return;
   state.loadedKey = key; state.loading = true; state.error = null; render();
   try {
-    const data = await api(`/api/sessions?from=${from}&to=${to}`);
+    const data = STATIC ? await staticSessions(from, to) : await api(`api/sessions?from=${from}&to=${to}`);
     if (state.loadedKey !== key) return; // user navigated away meanwhile
     state.sessions = data.sessions; state.sources = data.sources;
   } catch (e) {
@@ -161,6 +172,7 @@ function render() {
     `<button class="chip chip-planned" data-planned-only aria-pressed="${state.plannedOnly}">✓ Planned only${state.planned.size ? ` (${state.planned.size})` : ''}</button>`;
 
   const edit = $('#edit-btn');
+  edit.hidden = STATIC;
   edit.textContent = state.token ? 'Editing on' : 'Edit';
   edit.classList.toggle('on', !!state.token);
 
@@ -188,12 +200,16 @@ function render() {
   const times = Object.values(state.sources).map((s) => Date.parse(s.fetchedAt)).filter(Boolean);
   const pending = Object.entries(state.sources).filter(([id, s]) => state.rinks.has(id) && s.pending?.length)
     .map(([id, s]) => `${rinkOf(id).short} hasn't published ${s.pending.map((m) => MONTHS[Number(m.slice(5)) - 1]).join(', ')} yet`);
-  $('#status').textContent = [times.length && `Timetables checked ${ago(Math.min(...times))}`, ...pending].filter(Boolean).join(' · ');
+  const cover = STATIC && meta.coverage ? `covers ${dayNum(meta.coverage.from)} ${MONTHS[monthIdx(meta.coverage.from)].slice(0, 3)} – ${dayNum(meta.coverage.to)} ${MONTHS[monthIdx(meta.coverage.to)].slice(0, 3)}` : '';
+  $('#status').textContent = [times.length && `Timetables checked ${ago(Math.min(...times))}`, cover, ...pending].filter(Boolean).join(' · ');
 }
 
 function ago(t) {
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} days ago`;
 }
 
 function renderBanner() {
@@ -334,7 +350,7 @@ function openSession(id) {
         <label class="radio"><input type="radio" name="scope" value="weekly" ${s.busy?.scope !== 'date' ? 'checked' : ''}> Every ${DAYS_LONG[s.dow]} ${fmtTime(s.start)} session at ${esc(r.short)}</label>
         <label class="radio"><input type="radio" name="scope" value="date" ${s.busy?.scope === 'date' ? 'checked' : ''}> Only ${esc(longDate(s.date))}</label>
         <p class="hint">A one-date rating overrides the weekly one.</p></fieldset>`
-      : '<p class="hint">Turn on Edit (top right) to rate how busy this session gets.</p>'}
+      : `<p class="hint">${STATIC ? 'Busyness ratings come from regular skaters.' : 'Turn on Edit (top right) to rate how busy this session gets.'}</p>`}
     </div>`;
   dlg.onclick = async (e) => {
     if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
@@ -344,7 +360,7 @@ function openSession(id) {
     const scope = $('input[name="scope"]:checked', dlg)?.value || 'weekly';
     const level = btn.dataset.level === 'clear' ? null : Number(btn.dataset.level);
     try {
-      await api('/api/busyness', { method: 'PUT', body: { key: scope === 'date' ? dateKey : weeklyKey, level } });
+      await api('api/busyness', { method: 'PUT', body: { key: scope === 'date' ? dateKey : weeklyKey, level } });
       dlg.close();
       state.loadedKey = null; await loadSessions();
     } catch (err) { handleAuthError(err); }
@@ -469,7 +485,7 @@ async function toggleEdit() {
   const t = prompt('Edit token (printed in the server console, or the ADMIN_TOKEN env var):');
   if (!t) return;
   state.token = t.trim();
-  try { await api('/api/admin/check'); prefs.set('token', state.token); render(); }
+  try { await api('api/admin/check'); prefs.set('token', state.token); render(); }
   catch (err) { state.token = null; alert(err.status === 401 ? 'That token is wrong.' : err.message); render(); }
 }
 
@@ -519,7 +535,8 @@ function step(n) {
 async function init() {
   bind();
   try {
-    const meta = await api('/api/meta');
+    const meta = await api(STATIC ? 'api/meta.json' : 'api/meta');
+    meta.today = todaySydney();
     state.meta = meta; state.people = loadPeople();
     state.anchor = state.selected = meta.today;
     const enabled = meta.rinks.filter((r) => r.enabled).map((r) => r.id);

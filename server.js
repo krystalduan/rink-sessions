@@ -6,7 +6,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { RINKS, publicRink } from './src/rinks.js';
 import { createCache } from './src/cache.js';
 import { createStore } from './src/store.js';
-import { createSessionService, BUSY_SCALE } from './src/sessions.js';
+import { createSessionService, BUSY_SCALE, CATEGORIES } from './src/sessions.js';
 import { isDate, isClock, TZ, todayInSydney } from './src/time.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -58,7 +58,7 @@ const routes = {
   'GET /api/meta': async () => ({
     tz: TZ, today: todayInSydney(), busyScale: BUSY_SCALE,
     rinks: Object.values(RINKS).map(publicRink),
-    categories: [{ id: 'public', label: 'Public, disco & cheap skate' }, { id: 'figure', label: 'Figure' }],
+    categories: CATEGORIES,
   }),
 
   'GET /api/sessions': async (req, url) => {
