@@ -37,7 +37,8 @@ const state = {
   selected: null,
   rinks: new Set(prefs.get('rinks', [])),
   cats: new Set(prefs.get('cats', ['public', 'figure'])),
-  opsMode: prefs.get('opsMode', 'flag'),
+  // Ops clashes are only ever marked, never hidden ('hide' from older versions becomes 'flag').
+  opsMode: prefs.get('opsMode', 'flag') === 'off' ? 'off' : 'flag',
   token: prefs.get('token', null),
   planned: new Set(prefs.get('planned', [])), // session ids; personal, kept in this browser
   plannedOnly: false,
@@ -95,8 +96,6 @@ function visibleSessions() {
   return state.sessions
     .filter((s) => state.rinks.has(s.rink) && state.cats.has(s.category))
     .map((s) => ({ ...s, clash: state.opsMode === 'off' ? [] : clashes(s), planned: state.planned.has(s.id) }))
-    // A session you've planned stays visible even when ops are set to "Hide".
-    .filter((s) => s.planned || !(state.opsMode === 'hide' && s.clash.length))
     .filter((s) => !state.plannedOnly || s.planned);
 }
 
@@ -252,12 +251,13 @@ function renderMonth(cal) {
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const items = byDay.get(d) || [];
     const cellCls = [monthIdx(d) !== month && 'out', d === state.meta.today && 'is-today', d === state.selected && 'selected'].filter(Boolean).join(' ');
-    // Planned visits that would fall into "+N more" jump to the top of the cell so they're always visible.
-    const LIMIT = 4;
+    // Show every session (a busy day is ~10). On the rare day with more, planned visits that would
+    // fall into "+N more" jump to the top of the cell so they're always visible.
+    const LIMIT = 12;
     const hiddenPlanned = items.slice(LIMIT).filter((s) => s.planned);
     const shown = (hiddenPlanned.length ? [...hiddenPlanned, ...items.filter((s) => !hiddenPlanned.includes(s))] : items).slice(0, LIMIT);
     html += `<button class="cell ${cellCls}" data-day="${d}" aria-label="${esc(longDate(d))}, ${items.length} sessions"><span class="num">${dayNum(d)}</span>` +
-      shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${fmtTime(s.start)} ${esc(rinkOf(s.rink).abbr)} ${esc(s.kind)}</span>`).join('') +
+      shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${fmtTime(s.start)} ${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>`).join('') +
       (items.length > shown.length ? `<span class="more">+${items.length - shown.length} more</span>` : '') + '</button>';
   }
   cal.innerHTML = html + '</div></div>';
@@ -326,7 +326,7 @@ function openOps() {
     state.meta.rinks.map((r) => `<option value="${r.id}" ${sel === r.id ? 'selected' : ''}>${esc(r.short)}</option>`).join('');
 
   const draw = () => {
-    dlg.innerHTML = `<div class="dlg-head"><div><h3>Ops profiles</h3><p class="hint">Sessions that overlap these windows get flagged (or hidden).</p></div>
+    dlg.innerHTML = `<div class="dlg-head"><div><h3>Ops profiles</h3><p class="hint">Sessions that overlap these windows are marked in pink.</p></div>
         <button class="icon-btn" data-close aria-label="Close">×</button></div>
       <div class="dlg-body">
         ${ro ? '<div class="readonly-note">Read-only. Turn on Edit to change profiles.</div>' : ''}

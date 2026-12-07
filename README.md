@@ -4,7 +4,7 @@ Public, disco, cheap skate and figure sessions at Macquarie Ice Rink and Ice Zoo
 
 - **Week / month views.** In month view, click a day to see its sessions in the side panel.
 - **Rink and session-type filters.**
-- **Ops avoider.** Ops profiles (person, rink, weekly time windows) flag or hide the sessions they overlap.
+- **Ops avoider.** Ops profiles (person, rink, weekly time windows) mark the sessions they overlap in pink (they're never hidden).
 - **Busyness.** 1–5 ⛸ estimates, set per weekly slot or for a single date.
 
 The timetables are fetched live from the rinks' sites and cached for 30 minutes, so new months show up on their own.
