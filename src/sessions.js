@@ -74,7 +74,9 @@ export function createSessionService({ cache, store }) {
       else if (w) out.busy = { level: w, scope: 'weekly' };
       sessions.push(out);
     }
-    sessions.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.rink.localeCompare(b.rink));
+    // Same start time: Macquarie first, then Ice Zoo (registry order), so lists match the week view.
+    const rank = Object.keys(RINKS);
+    sessions.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || rank.indexOf(a.rink) - rank.indexOf(b.rink));
     return { sessions, sources };
   }
 

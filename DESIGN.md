@@ -38,8 +38,6 @@ browser ──GET /api/sessions?from&to──▶ server ──▶ cache (per rin
 |---|---|---|---|
 | GET | `/api/meta` | — | Rinks, categories, busyness scale, today's date (Sydney) |
 | GET | `/api/sessions?from=YYYY-MM-DD&to=YYYY-MM-DD[&include=all]` | — | Normalised sessions + per-rink source status |
-| GET | `/api/ops` | — | Ops profiles |
-| PUT | `/api/ops` | edit token | Replace all ops profiles (validated server-side) |
 | GET | `/api/busyness` | — | Raw busyness estimates |
 | PUT | `/api/busyness` `{ key, level }` | edit token | Set (1–5) or clear (`null`) one estimate |
 | GET | `/api/admin/check` | edit token | Check a token |
@@ -52,7 +50,7 @@ Example session:
   "kind": "Cheap skate", "category": "public", "busy": { "level": 4, "scope": "weekly" } }
 ```
 
-**Ops matching runs in the browser.** A session clashes when the rink matches, the weekday matches, and the time ranges overlap (`s.start < rule.end && s.end > rule.start`). Keeping this client-side means the per-user ops in v2 need no changes to the sessions API.
+**People (friends and ops) live in the browser.** Each person is `{ id, name, type: 'friend' | 'op', rinks, rules: [{ days, start, end }] }`, stored in `localStorage` under `rs.people`. Nothing personal goes to the server, so every visitor starts blank and edits only their own list; Export/Import moves it between browsers. A session matches a person when the rink matches, the weekday matches, and the times overlap (`s.start < rule.end && s.end > rule.start`). Friends are always marked (yellow); ops only when the Ops toggle is on (pink).
 
 **Busyness keys** let estimates carry across months even though the rinks re-publish every month:
 - `icezoo|dow6|10:00`: every Saturday 10am Ice Zoo session
@@ -68,7 +66,7 @@ Macquarie's prices are already embedded in its homepage data, so they could be s
 
 What changes:
 
-1. **Ops become personal.** Today there's one shared list edited with a single token. Publicly, each person keeps their own, and they're private by default. Public, named "avoid this person" lists of real people (often coaches) would be a bad look and a harassment risk. Sharing should be opt-in, via an unlisted link ("share my ops with friends").
+1. **People sync across devices.** Friends and ops are already personal (kept in each browser). With accounts they'd also sync between devices, and stay private by default. Public, named "avoid this person" lists of real people (often coaches) would be a bad look and a harassment risk. Sharing should be opt-in, via an unlisted link ("share my ops with friends").
 2. **Busyness becomes crowd-sourced.** Instead of one curated number, signed-in users submit reports, and the displayed level is the median of recent reports, with your own curated value able to override it.
 3. **Scraping moves off the request path.** A scheduled job (every 1–3 h, plus "refresh now" with a lock) writes to a `sessions` table. Public traffic then never reaches the rinks. Ask the rinks before launching publicly; they may simply give you a feed.
 
@@ -86,14 +84,14 @@ sessions       (id text pk, rink_id fk, date, start_time, end_time, title, kind,
                 note, source_id, fetched_at)                 -- upserted by the scrape job
 scrape_runs    (rink_id, month, ran_at, ok bool, error text) -- drives the "last checked" banner
 users          (id uuid pk, email null, created_at, is_anonymous bool)
-ops_profiles   (id uuid pk, user_id fk, name, rinks text[], share_token text null, created_at)
-ops_rules      (id uuid pk, profile_id fk, days int[], start_time, end_time)
+people         (id uuid pk, user_id fk, name, type text check (type in ('friend','op')), rinks text[], share_token text null, created_at)
+people_rules   (id uuid pk, person_id fk, days int[], start_time, end_time)
 busy_reports   (id uuid pk, user_id fk, rink_id, dow int null, date null, start_time, level int, created_at)
 busy_overrides (rink_id, dow int null, date null, start_time, level int)   -- your curated values
 -- busy_estimates: a view = coalesce(override, median(level) of last 90 days of reports)
 ```
 
-Row-level security: users read and write only their own `ops_*` rows. Anyone can read a profile via its `share_token`.
+Row-level security: users read and write only their own `people*` rows. Anyone can read a profile via its `share_token`.
 
 ### API v2
 
@@ -101,15 +99,15 @@ Row-level security: users read and write only their own `ops_*` rows. Anyone can
 |---|---|---|
 | GET | `/api/v2/sessions?from&to&rinks=` | public, CDN-cacheable for 5 min |
 | GET | `/api/v2/me` | cookie (anon or signed in) |
-| GET/POST | `/api/v2/me/ops` | cookie |
-| PATCH/DELETE | `/api/v2/me/ops/:id` | cookie, owner |
-| POST | `/api/v2/me/ops/:id/share` → `{ url }` | cookie, owner |
-| GET | `/api/v2/shared-ops/:token` | public (read-only) |
+| GET/POST | `/api/v2/me/people` | cookie |
+| PATCH/DELETE | `/api/v2/me/people/:id` | cookie, owner |
+| POST | `/api/v2/me/people/:id/share` → `{ url }` | cookie, owner |
+| GET | `/api/v2/shared-people/:token` | public (read-only) |
 | POST | `/api/v2/busy-reports` `{ sessionId, level }` | signed in, rate-limited |
 | POST | `/api/v2/auth/…` | handled by the auth provider |
 | POST | `/api/v2/admin/refresh?rink=` | admin |
 
-The front end barely changes. `state.ops` loads from `/api/v2/me/ops` (plus any shared profiles you've added), and the "Edit" token goes away. Logged-out visitors can still keep ops in `localStorage` with a "save to account" button.
+The front end barely changes. `state.people` loads from `/api/v2/me/people` instead of `localStorage` once you sign in (with a one-time "save to account" for what's already in the browser).
 
 ### Suggested hosting for v2
 

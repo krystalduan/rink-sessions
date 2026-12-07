@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { RINKS, publicRink } from './src/rinks.js';
 import { createCache } from './src/cache.js';
 import { createStore } from './src/store.js';
@@ -54,22 +54,6 @@ async function readJson(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); }
 }
 
-function cleanOps(body) {
-  if (!Array.isArray(body?.profiles)) throw new HttpError(400, 'Expected { profiles: [] }');
-  return body.profiles.slice(0, 100).map((p) => {
-    const rinks = (Array.isArray(p.rinks) ? p.rinks : []).filter((r) => r === 'all' || RINKS[r]);
-    return {
-      id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : randomUUID(),
-      name: String(p.name ?? '').trim().slice(0, 60) || 'Unnamed',
-      rinks: rinks.length ? [...new Set(rinks)] : ['all'],
-      rules: (Array.isArray(p.rules) ? p.rules : []).slice(0, 30).map((r) => ({
-        days: [...new Set((r.days || []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort(),
-        start: r.start, end: r.end,
-      })).filter((r) => r.days.length && isClock(r.start) && isClock(r.end) && r.start < r.end),
-    };
-  });
-}
-
 const routes = {
   'GET /api/meta': async () => ({
     tz: TZ, today: todayInSydney(), busyScale: BUSY_SCALE,
@@ -83,14 +67,6 @@ const routes = {
     if (!isDate(from) || !isDate(to) || from > to) throw new HttpError(400, 'from/to must be YYYY-MM-DD');
     if ((Date.parse(to) - Date.parse(from)) / 864e5 > 62) throw new HttpError(400, 'Range too large (max 62 days)');
     return service.getSessions({ from, to, include: url.searchParams.get('include') || 'relevant' });
-  },
-
-  'GET /api/ops': async () => store.read('ops', { profiles: [] }),
-  'PUT /api/ops': async (req) => {
-    requireAdmin(req);
-    const profiles = cleanOps(await readJson(req));
-    await store.write('ops', { profiles });
-    return { profiles };
   },
 
   'GET /api/busyness': async () => store.read('busyness', { estimates: {} }),

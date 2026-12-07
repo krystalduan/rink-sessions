@@ -16,6 +16,10 @@
   --on-primary: #ffffff;
   --selected-bg: color-mix(in srgb, var(--icy) 55%, #fff);
   --ops: var(--candy);
+  /* Friends: a soft butter yellow chosen to sit with the palette (warm partner to Cotton Candy) */
+  --sun: #F2CF6B;
+  --friend-fill: color-mix(in srgb, var(--sun) 30%, #fff);
+  --friend-ink: #7a5c0a;
   --ops-ink: #a8505d;
   --today: color-mix(in srgb, var(--candy) 22%, #fff);
 
@@ -26,6 +30,14 @@
   --fill-macquarie: color-mix(in srgb, var(--cyan) 12%, #fff);
   --fill-icezoo: color-mix(in srgb, var(--icy) 30%, #fff);
   --fill-canterbury: color-mix(in srgb, var(--mist) 60%, #fff);
+
+  /* Session-type colours (cards, pills, day-panel cards): the left bar always shows the type,
+     the fill shows the type unless a friend / op / planned visit takes it over. */
+  --green: #6DB88F;                                       /* public, flat rate, cheap skate, disco */
+  --bar-public: var(--green);
+  --fill-public: color-mix(in srgb, var(--green) 20%, #fff);
+  --bar-figure: color-mix(in srgb, var(--icy) 55%, var(--cyan)); /* blue, from Icy Blue + Pacific Cyan */
+  --fill-figure: color-mix(in srgb, var(--icy) 55%, #fff);
 
   --serif-display: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
   --serif: "EB Garamond", Garamond, Georgia, serif;
@@ -120,7 +132,7 @@ main.with-panel { grid-template-columns: minmax(0, 1fr) 320px; }
 .ev .t { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev .r { font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev .m { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.ev.clash { outline: 1.5px dashed var(--candy); outline-offset: -2px; background: color-mix(in srgb, var(--candy) 24%, #fff); border-left-color: var(--candy); }
+.ev.clash { outline: 1.5px dashed var(--candy); outline-offset: -2px; background: color-mix(in srgb, var(--candy) 24%, #fff); }
 .clash-tag { display: inline-block; font-size: 12px; font-style: italic; font-weight: 500; color: var(--ops-ink); }
 .skates { letter-spacing: -2px; font-size: 11px; }
 .skates.none { color: var(--muted); letter-spacing: 0; }
@@ -143,7 +155,7 @@ main.with-panel { grid-template-columns: minmax(0, 1fr) 320px; }
   display: block; font-size: 11.5px; line-height: 1.3; padding: 1px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: var(--fill); border-left: 3px solid var(--rk);
 }
-.pill.clash { background: color-mix(in srgb, var(--candy) 28%, #fff); border-left-color: var(--candy); }
+.pill.clash { background: color-mix(in srgb, var(--candy) 28%, #fff); }
 .more { font-size: 11px; color: var(--muted); padding-left: 4px; }
 
 /* Side panel */
@@ -154,7 +166,7 @@ main.with-panel { grid-template-columns: minmax(0, 1fr) 320px; }
   text-align: left; border: 1px solid var(--rule); border-left: 4px solid var(--rk); border-radius: 8px; padding: 8px 10px;
   background: var(--fill); display: grid; gap: 2px;
 }
-.card.clash { border-color: color-mix(in srgb, var(--candy) 50%, #fff); border-left-color: var(--candy); background: color-mix(in srgb, var(--candy) 18%, #fff); }
+.card.clash { border-color: color-mix(in srgb, var(--candy) 50%, #fff); border-left-color: var(--rk); background: color-mix(in srgb, var(--candy) 18%, #fff); }
 .card .row { display: flex; justify-content: space-between; gap: 8px; }
 .card .time { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
 .card .meta { color: var(--muted); font-size: 13px; }
@@ -219,13 +231,45 @@ main { grid-template-columns: minmax(0, 1fr); }
 
 /* Planned visits: solid Pacific Cyan frame on an Icy Blue box (ops clashes stay dashed Cotton Candy) */
 .ev.planned, .card.planned {
-  background: color-mix(in srgb, var(--icy) 55%, #fff);
-  outline: 2px solid var(--cyan); outline-offset: -2px; border-left-color: var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, #fff);
+  outline: 2px solid var(--cyan); outline-offset: -2px;
 }
 .ev.planned.clash, .card.planned.clash { box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--candy) 45%, transparent); }
-.pill.planned { background: color-mix(in srgb, var(--icy) 60%, #fff); border-left-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); font-weight: 600; }
+.pill.planned { background: color-mix(in srgb, var(--cyan) 14%, #fff); box-shadow: inset 0 0 0 1px var(--cyan); font-weight: 600; }
 .planned-tag { display: inline-block; font-size: 12px; font-style: italic; font-weight: 600; color: #2f6f80; }
 .plan-btn { justify-self: start; }
 .plan-btn.on { background: color-mix(in srgb, var(--icy) 55%, #fff); border-color: var(--cyan); font-weight: 600; }
 .chip-planned[aria-pressed="true"] { border-color: var(--cyan); }
 @media (max-width: 640px) { .pill.planned { background: var(--cyan); box-shadow: none; } }
+
+/* Friends (always shown): butter-yellow box with a yellow ring. Ops pink and planned cyan
+   take over the fill when they also apply; the yellow ring and ★ tag stay so nothing is lost. */
+.ev.friend, .card.friend { box-shadow: inset 0 0 0 2px var(--sun); }
+.ev.friend:not(.clash):not(.planned), .card.friend:not(.clash):not(.planned) { background: var(--friend-fill); }
+.pill.friend { box-shadow: inset 0 0 0 1px var(--sun); }
+.pill.friend:not(.clash):not(.planned) { background: var(--friend-fill); }
+.friend-tag { display: inline-block; font-size: 12px; font-style: italic; font-weight: 600; color: var(--friend-ink); }
+.friendly { padding: 8px 12px; border-radius: 8px; background: var(--friend-fill); color: var(--friend-ink); font-weight: 600; }
+@media (max-width: 640px) { .pill.friend:not(.clash):not(.planned) { background: var(--sun); } }
+
+/* People dialog */
+.profile.friend { border-color: color-mix(in srgb, var(--sun) 70%, #fff); background: color-mix(in srgb, var(--sun) 10%, #fff); }
+.profile.op { border-color: color-mix(in srgb, var(--candy) 55%, #fff); background: color-mix(in srgb, var(--candy) 7%, #fff); }
+.type-seg button[data-type="friend"][aria-pressed="true"] { background: var(--friend-fill); color: var(--friend-ink); }
+.type-seg button[data-type="op"][aria-pressed="true"] { background: color-mix(in srgb, var(--candy) 28%, #fff); color: var(--ops-ink); }
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.add-friend { background: var(--friend-fill); border-color: color-mix(in srgb, var(--sun) 70%, #fff); }
+.add-op { background: color-mix(in srgb, var(--candy) 16%, #fff); border-color: color-mix(in srgb, var(--candy) 50%, #fff); }
+.dlg-foot .spacer { flex: 1; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Legend keys */
+.key { padding: 0 6px; border-radius: 4px; font-style: italic; }
+.key-friend { background: var(--friend-fill); color: var(--friend-ink); }
+.key-op { background: color-mix(in srgb, var(--candy) 22%, #fff); color: var(--ops-ink); }
+.key-planned { background: color-mix(in srgb, var(--icy) 55%, #fff); color: #2f6f80; }
+.profile.friend .days button[aria-pressed="true"] { background: var(--friend-fill); color: var(--friend-ink); box-shadow: inset 0 0 0 1px var(--sun); }
+
+/* Legend: session types */
+.key-public { background: var(--fill-public); box-shadow: inset 3px 0 0 var(--bar-public); padding-left: 8px; }
+.key-figure { background: var(--fill-figure); box-shadow: inset 3px 0 0 var(--bar-figure); padding-left: 8px; }

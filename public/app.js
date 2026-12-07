@@ -30,6 +30,27 @@ const prefs = {
   set(k, v) { try { localStorage.setItem(`rs.${k}`, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
+// ---------- people (ops + friends) ----------
+// Each visitor's people live only in their own browser: nothing personal is stored on the server
+// or in the repo, and a new visitor starts with an empty list.
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+function normalisePerson(p) {
+  if (!p || typeof p !== 'object') return null;
+  const rinks = (Array.isArray(p.rinks) ? p.rinks : []).filter((r) => typeof r === 'string' && /^[a-z]+$/.test(r));
+  return {
+    id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : crypto.randomUUID(),
+    name: String(p.name ?? '').trim().slice(0, 60) || 'Unnamed',
+    type: p.type === 'friend' ? 'friend' : 'op', // old ops.json entries have no type: they're ops
+    rinks: rinks.length ? rinks.slice(0, 1) : ['all'],
+    rules: (Array.isArray(p.rules) ? p.rules : []).slice(0, 30).map((r) => ({
+      days: [...new Set((r?.days || []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort(),
+      start: r?.start, end: r?.end,
+    })).filter((r) => r.days.length && CLOCK.test(r.start) && CLOCK.test(r.end) && r.start < r.end),
+  };
+}
+const loadPeople = () => (prefs.get('people', []) || []).map(normalisePerson).filter(Boolean);
+function savePeople(list) { state.people = list; prefs.set('people', list); }
+
 const state = {
   meta: null,
   view: ['week', 'month'].includes(new URLSearchParams(location.search).get('view')) ? new URLSearchParams(location.search).get('view') : prefs.get('view', 'week'),
@@ -42,7 +63,7 @@ const state = {
   token: prefs.get('token', null),
   planned: new Set(prefs.get('planned', [])), // session ids; personal, kept in this browser
   plannedOnly: false,
-  ops: [],
+  people: [],
   sessions: [],
   sources: {},
   loadedKey: null,
@@ -85,17 +106,16 @@ async function loadSessions() {
   }
 }
 
-// ---------- ops matching ----------
-function clashes(s) {
-  return state.ops.filter((p) =>
-    (p.rinks.includes('all') || p.rinks.includes(s.rink)) &&
-    p.rules.some((r) => r.days.includes(s.dow) && s.start < r.end && s.end > r.start));
-}
+// ---------- matching people to sessions ----------
+const overlaps = (p, s) => (p.rinks.includes('all') || p.rinks.includes(s.rink)) &&
+  p.rules.some((r) => r.days.includes(s.dow) && s.start < r.end && s.end > r.start);
+const peopleAt = (s, type) => state.people.filter((p) => p.type === type && overlaps(p, s));
 
 function visibleSessions() {
   return state.sessions
     .filter((s) => state.rinks.has(s.rink) && state.cats.has(s.category))
-    .map((s) => ({ ...s, clash: state.opsMode === 'off' ? [] : clashes(s), planned: state.planned.has(s.id) }))
+    // Friends are always shown; ops only when the Ops toggle is on.
+    .map((s) => ({ ...s, clash: state.opsMode === 'off' ? [] : peopleAt(s, 'op'), friends: peopleAt(s, 'friend'), planned: state.planned.has(s.id) }))
     .filter((s) => !state.plannedOnly || s.planned);
 }
 
@@ -107,17 +127,20 @@ function togglePlanned(id) {
   prefs.set('planned', [...state.planned]);
 }
 
-const cls = (s) => [s.clash.length && 'clash', s.planned && 'planned'].filter(Boolean).join(' ');
+const cls = (s) => [s.friends.length && 'friend', s.clash.length && 'clash', s.planned && 'planned'].filter(Boolean).join(' ');
+const names = (list) => esc(list.map((p) => p.name).join(', '));
+const friendTag = (s) => s.friends.length ? `<span class="friend-tag">★ ${names(s.friends)}</span>` : '';
 const plannedTag = (s) => s.planned ? '<span class="planned-tag">✓ Planned visit</span>' : '';
 
 const rinkOf = (id) => state.meta.rinks.find((r) => r.id === id);
-const rkStyle = (s) => `--rk: var(--rk-${s.rink}); --fill: var(--fill-${s.rink})`;
+// Colour by session type (figure blue, public/flat rate/cheap skate/disco green); the rink is in the text.
+const rkStyle = (s) => `--rk: var(--bar-${s.category}); --fill: var(--fill-${s.category})`;
 function skates(s, { long = false } = {}) {
   if (!s.busy) return long ? '<span class="skates none">Not rated yet</span>' : '';
   const scale = state.meta.busyScale.find((b) => b.level === s.busy.level);
   return `<span class="skates" title="${esc(`${scale.label} · ${scale.range}`)}">${'⛸'.repeat(s.busy.level)}</span>${long ? ` ${esc(scale.label)} · ${esc(scale.range)}` : ''}`;
 }
-const clashTag = (s) => s.clash.length ? `<span class="clash-tag">⚠ ${esc(s.clash.map((p) => p.name).join(', '))}</span>` : '';
+const clashTag = (s) => s.clash.length ? `<span class="clash-tag">⚠ ${names(s.clash)}</span>` : '';
 
 // ---------- render ----------
 function render() {
@@ -161,7 +184,7 @@ function render() {
   $('#main').classList.toggle('with-panel', showPanel);
   if (showPanel) renderPanel(panel);
 
-  $('#legend').innerHTML = '<b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
+  $('#legend').innerHTML = '<span class="key key-public">Public · flat rate · cheap skate · disco</span><span class="key key-figure">Figure</span><span class="key key-friend">★ Friend there</span><span class="key key-op">⚠ Op there</span><span class="key key-planned">✓ Planned visit</span><b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
   const times = Object.values(state.sources).map((s) => Date.parse(s.fetchedAt)).filter(Boolean);
   const pending = Object.entries(state.sources).filter(([id, s]) => state.rinks.has(id) && s.pending?.length)
     .map(([id, s]) => `${rinkOf(id).short} hasn't published ${s.pending.map((m) => MONTHS[Number(m.slice(5)) - 1]).join(', ')} yet`);
@@ -188,18 +211,29 @@ function renderBanner() {
   b.innerHTML = msgs.join('<br>');
 }
 
+// Rinks that share a time slot sit side by side in this order: Macquarie always on the left.
+const RINK_ORDER = ['macquarie', 'icezoo', 'canterbury'];
+const rinkRank = (id) => { const i = RINK_ORDER.indexOf(id); return i < 0 ? RINK_ORDER.length : i; };
+
 function layoutLanes(list) {
-  // Side-by-side columns for overlapping sessions within a day.
+  // Group sessions that overlap in time into clusters. Inside a cluster each rink gets its own block
+  // of columns (Macquarie first, then Ice Zoo), packed greedily so back-to-back sessions share a column.
   const sorted = [...list].sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
   const out = []; let cluster = []; let clusterEnd = '';
   const flush = () => {
-    const lanes = [];
-    for (const s of cluster) {
-      let i = lanes.findIndex((end) => end <= s.start);
-      if (i < 0) { i = lanes.length; lanes.push(''); }
-      lanes[i] = s.end; out.push({ s, lane: i });
+    const placed = []; let offset = 0;
+    const rinks = [...new Set(cluster.map((s) => s.rink))].sort((a, b) => rinkRank(a) - rinkRank(b));
+    for (const rink of rinks) {
+      const lanes = [];
+      for (const s of cluster.filter((x) => x.rink === rink)) {
+        let i = lanes.findIndex((end) => end <= s.start);
+        if (i < 0) { i = lanes.length; lanes.push(''); }
+        lanes[i] = s.end; placed.push({ s, lane: offset + i });
+      }
+      offset += lanes.length;
     }
-    for (const o of out.slice(out.length - cluster.length)) o.lanes = lanes.length;
+    for (const p of placed) p.lanes = offset;
+    out.push(...placed);
     cluster = [];
   };
   for (const s of sorted) {
@@ -233,7 +267,7 @@ function renderWeek(cal) {
       html += `<button class="ev ${cls(s)}" data-id="${esc(s.id)}" style="${rkStyle(s)};top:${top}px;height:${h}px;left:calc(${lane * w}% + 2px);width:calc(${w}% - 4px)"
         title="${esc(`${s.kind} · ${rinkOf(s.rink).abbr} · ${fmtRange(s)}`)}">
         <span class="t">${esc(s.kind)}</span><span class="r">${esc(rinkOf(s.rink).abbr)}</span>
-        <span class="m">${fmtRange(s)} ${skates(s)}</span>${plannedTag(s)}${clashTag(s)}</button>`;
+        <span class="m">${fmtRange(s)} ${skates(s)}</span>${plannedTag(s)}${friendTag(s)}${clashTag(s)}</button>`;
     }
     html += '</div>';
   }
@@ -257,7 +291,7 @@ function renderMonth(cal) {
     const hiddenPlanned = items.slice(LIMIT).filter((s) => s.planned);
     const shown = (hiddenPlanned.length ? [...hiddenPlanned, ...items.filter((s) => !hiddenPlanned.includes(s))] : items).slice(0, LIMIT);
     html += `<button class="cell ${cellCls}" data-day="${d}" aria-label="${esc(longDate(d))}, ${items.length} sessions"><span class="num">${dayNum(d)}</span>` +
-      shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${fmtTime(s.start)} ${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>`).join('') +
+      shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${s.friends.length ? '★ ' : ''}${fmtTime(s.start)} ${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>`).join('') +
       (items.length > shown.length ? `<span class="more">+${items.length - shown.length} more</span>` : '') + '</button>';
   }
   cal.innerHTML = html + '</div></div>';
@@ -267,7 +301,7 @@ function cardHtml(s) {
   return `<button class="card ${cls(s)}" data-id="${esc(s.id)}" style="${rkStyle(s)}">
     <span class="row"><span class="time">${fmtRange(s)}</span>${skates(s)}</span>
     <span>${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>
-    ${s.kind !== s.title ? `<span class="meta">${esc(s.title)}</span>` : ''}${plannedTag(s)}${clashTag(s)}</button>`;
+    ${s.kind !== s.title ? `<span class="meta">${esc(s.title)}</span>` : ''}${plannedTag(s)}${friendTag(s)}${clashTag(s)}</button>`;
 }
 
 function renderPanel(panel) {
@@ -288,7 +322,8 @@ function openSession(id) {
   dlg.innerHTML = `<div class="dlg-head"><div><h3>${esc(s.kind)} · ${esc(r.abbr)}</h3><p class="hint">${esc(longDate(s.date))}</p></div>
       <button class="icon-btn" data-close aria-label="Close">×</button></div>
     <div class="dlg-body">
-      ${s.clash.length ? `<div class="warn">⚠ Clashes with ops: ${esc(s.clash.map((p) => p.name).join(', '))}</div>` : ''}
+      ${s.friends.length ? `<div class="friendly">★ Friends there: ${names(s.friends)}</div>` : ''}
+      ${s.clash.length ? `<div class="warn">⚠ Ops there: ${names(s.clash)}</div>` : ''}
       <button class="btn plan-btn ${s.planned ? 'on' : ''}" data-plan aria-pressed="${s.planned}">${s.planned ? '✓ Planned visit · remove' : 'Plan to visit'}</button>
       <dl class="kv"><dt>Time</dt><dd>${fmtRange(s)}</dd><dt>Rink</dt><dd>${esc(r.name)}</dd>
         <dt>Listed as</dt><dd>${esc(s.title)}</dd>${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}<dt>Busyness</dt><dd>${skates(s, { long: true })}${s.busy?.scope === 'date' ? ' (this date only)' : ''}</dd></dl>
@@ -317,37 +352,49 @@ function openSession(id) {
   dlg.showModal();
 }
 
-// ---------- ops profiles dialog ----------
-function openOps() {
+// ---------- people dialog (ops + friends, saved in this browser) ----------
+function openPeople() {
   const dlg = $('#ops-dlg');
-  let draft = structuredClone(state.ops);
-  const ro = !state.token;
+  let draft = structuredClone(state.people);
   const rinkOpts = (sel) => `<option value="all" ${sel === 'all' ? 'selected' : ''}>Any rink</option>` +
     state.meta.rinks.map((r) => `<option value="${r.id}" ${sel === r.id ? 'selected' : ''}>${esc(r.short)}</option>`).join('');
+  const sorted = () => draft.map((p, i) => [p, i]).sort((a, b) => (a[0].type === b[0].type ? 0 : a[0].type === 'friend' ? -1 : 1));
 
   const draw = () => {
-    dlg.innerHTML = `<div class="dlg-head"><div><h3>Ops profiles</h3><p class="hint">Sessions that overlap these windows are marked in pink.</p></div>
+    dlg.innerHTML = `<div class="dlg-head"><div><h3>People</h3><p class="hint">Friends are always marked in yellow. Ops are marked in pink when the Ops toggle is on. Saved in this browser only.</p></div>
         <button class="icon-btn" data-close aria-label="Close">×</button></div>
       <div class="dlg-body">
-        ${ro ? '<div class="readonly-note">Read-only. Turn on Edit to change profiles.</div>' : ''}
-        ${draft.map((p, pi) => `<div class="profile" data-pi="${pi}">
+        ${sorted().map(([p, pi]) => `<div class="profile ${p.type}" data-pi="${pi}">
           <div class="profile-top">
-            <input type="text" value="${esc(p.name)}" data-f="name" aria-label="Name" ${ro ? 'disabled' : ''}>
-            <select data-f="rink" aria-label="Rink" ${ro ? 'disabled' : ''}>${rinkOpts(p.rinks[0] || 'all')}</select>
-            ${ro ? '' : '<button class="btn danger" data-act="del-profile">Remove</button>'}
+            <div class="seg small type-seg" role="group" aria-label="Type">
+              <button data-type="friend" aria-pressed="${p.type === 'friend'}">★ Friend</button>
+              <button data-type="op" aria-pressed="${p.type === 'op'}">⚠ Op</button>
+            </div>
+            <input type="text" value="${esc(p.name)}" data-f="name" aria-label="Name">
+            <select data-f="rink" aria-label="Rink">${rinkOpts(p.rinks[0] || 'all')}</select>
+            <button class="btn danger" data-act="del-profile">Delete</button>
           </div>
           ${p.rules.map((r, ri) => `<div class="rule" data-ri="${ri}">
-            <div class="days">${WEEK_ORDER.map((d) => `<button data-day="${d}" aria-pressed="${r.days.includes(d)}" ${ro ? 'disabled' : ''}>${DAYS[d].slice(0, 2)}</button>`).join('')}</div>
-            <input type="time" value="${r.start}" data-f="start" aria-label="From" ${ro ? 'disabled' : ''}> to
-            <input type="time" value="${r.end}" data-f="end" aria-label="Until" ${ro ? 'disabled' : ''}>
-            ${ro ? '' : '<button class="icon-btn" data-act="del-rule" aria-label="Remove time window">×</button>'}
+            <div class="days">${WEEK_ORDER.map((d) => `<button data-day="${d}" aria-pressed="${r.days.includes(d)}">${DAYS[d].slice(0, 2)}</button>`).join('')}</div>
+            <input type="time" value="${r.start}" data-f="start" aria-label="From"> to
+            <input type="time" value="${r.end}" data-f="end" aria-label="Until">
+            <button class="icon-btn" data-act="del-rule" aria-label="Remove time window">×</button>
           </div>`).join('')}
-          ${ro ? '' : '<div><button class="btn ghost" data-act="add-rule">+ Time window</button></div>'}
-        </div>`).join('') || '<p class="hint">No ops profiles yet.</p>'}
-        ${ro ? '' : '<div><button class="btn" data-act="add-profile">+ Add person</button></div>'}
+          <div><button class="btn ghost" data-act="add-rule">+ Time window</button></div>
+        </div>`).join('') || '<p class="hint">No one added yet. Add a friend to see when they skate, or an op to avoid.</p>'}
+        <div class="add-row">
+          <button class="btn add-friend" data-act="add-friend">+ Add friend</button>
+          <button class="btn add-op" data-act="add-op">+ Add op</button>
+        </div>
         <p class="hint" id="ops-err"></p>
       </div>
-      <div class="dlg-foot"><button class="btn" data-close>${ro ? 'Close' : 'Cancel'}</button>${ro ? '' : '<button class="btn primary" data-act="save">Save</button>'}</div>`;
+      <div class="dlg-foot">
+        <button class="btn ghost" data-act="import">Import…</button>
+        <button class="btn ghost" data-act="export" ${draft.length ? '' : 'disabled'}>Export</button>
+        <span class="spacer"></span>
+        <button class="btn" data-close>Cancel</button><button class="btn primary" data-act="save">Save</button>
+      </div>
+      <input type="file" accept="application/json,.json" id="people-file" hidden>`;
   };
 
   dlg.oninput = (e) => {
@@ -358,34 +405,57 @@ function openOps() {
     if (f === 'rink') p.rinks = [e.target.value];
     if (rEl && (f === 'start' || f === 'end')) p.rules[rEl.dataset.ri][f] = e.target.value;
   };
-  dlg.onclick = async (e) => {
+  dlg.onchange = async (e) => {
+    if (e.target.id !== 'people-file' || !e.target.files[0]) return;
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      const list = Array.isArray(data) ? data : data.people || data.profiles || [];
+      const ids = new Set(draft.map((p) => p.id));
+      const added = list.map(normalisePerson).filter(Boolean).map((p) => (ids.has(p.id) ? { ...p, id: crypto.randomUUID() } : p));
+      draft.push(...added);
+      draw();
+      $('#ops-err', dlg).textContent = `Imported ${added.length} ${added.length === 1 ? 'person' : 'people'}. Press Save to keep them.`;
+    } catch { $('#ops-err', dlg).textContent = "That file isn't a people/ops JSON file."; }
+  };
+  dlg.onclick = (e) => {
     if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
     const pEl = e.target.closest('[data-pi]'); const p = pEl && draft[pEl.dataset.pi];
     const rEl = e.target.closest('[data-ri]');
+    const typeBtn = e.target.closest('[data-type]');
+    if (typeBtn && p) { p.type = typeBtn.dataset.type; return draw(); }
     const dayBtn = e.target.closest('[data-day]');
     if (dayBtn && p && rEl) {
       const r = p.rules[rEl.dataset.ri]; const d = Number(dayBtn.dataset.day);
-      r.days = r.days.includes(d) ? r.days.filter((x) => x !== d) : [...r.days, d];
+      r.days = r.days.includes(d) ? r.days.filter((x) => x !== d) : [...r.days, d].sort();
       return draw();
     }
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'add-profile') draft.push({ id: crypto.randomUUID(), name: 'New person', rinks: ['all'], rules: [{ days: [6], start: '10:00', end: '12:00' }] });
+    if (act === 'add-friend' || act === 'add-op') {
+      draft.push({ id: crypto.randomUUID(), name: '', type: act === 'add-friend' ? 'friend' : 'op', rinks: ['all'], rules: [{ days: [6], start: '10:00', end: '12:00' }] });
+      draw();
+      return [...dlg.querySelectorAll('[data-f=name]')].find((i) => !i.value)?.focus();
+    }
     if (act === 'del-profile') draft.splice(pEl.dataset.pi, 1);
     if (act === 'add-rule') p.rules.push({ days: [], start: '18:00', end: '19:00' });
     if (act === 'del-rule') p.rules.splice(rEl.dataset.ri, 1);
+    if (act === 'import') return $('#people-file', dlg).click();
+    if (act === 'export') {
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ people: draft }, null, 2)], { type: 'application/json' }));
+      Object.assign(document.createElement('a'), { href: url, download: 'rink-people.json' }).click();
+      return setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
     if (act === 'save') {
       const bad = draft.flatMap((p) => p.rules).find((r) => !r.days.length || !r.start || !r.end || r.start >= r.end);
       if (bad) { $('#ops-err', dlg).textContent = 'Each time window needs at least one day and an end time after its start time.'; return; }
-      try {
-        state.ops = (await api('/api/ops', { method: 'PUT', body: { profiles: draft } })).profiles;
-        dlg.close(); render();
-      } catch (err) { handleAuthError(err); $('#ops-err', dlg).textContent = err.message; }
-      return;
+      if (draft.some((p) => !p.name.trim())) { $('#ops-err', dlg).textContent = 'Give everyone a name.'; return; }
+      savePeople(draft.map(normalisePerson).filter(Boolean));
+      dlg.close(); return render();
     }
     if (act) draw();
   };
   draw();
   dlg.showModal();
+  dlg.querySelector('[data-f=name]')?.blur();
 }
 
 // ---------- edit mode ----------
@@ -430,7 +500,7 @@ function bind() {
   $('#prev').onclick = () => step(-1);
   $('#next').onclick = () => step(1);
   $('#today').onclick = () => { state.anchor = state.selected = state.meta.today; loadSessions(); render(); };
-  $('#ops-btn').onclick = openOps;
+  $('#ops-btn').onclick = openPeople;
   $('#edit-btn').onclick = toggleEdit;
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || /input|select|textarea/i.test(e.target.tagName)) return;
@@ -449,8 +519,8 @@ function step(n) {
 async function init() {
   bind();
   try {
-    const [meta, ops] = await Promise.all([api('/api/meta'), api('/api/ops')]);
-    state.meta = meta; state.ops = ops.profiles || [];
+    const meta = await api('/api/meta');
+    state.meta = meta; state.people = loadPeople();
     state.anchor = state.selected = meta.today;
     const enabled = meta.rinks.filter((r) => r.enabled).map((r) => r.id);
     state.rinks = new Set([...state.rinks].filter((r) => enabled.includes(r)));
