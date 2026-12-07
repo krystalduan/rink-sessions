@@ -24,20 +24,14 @@
   --today: color-mix(in srgb, var(--candy) 22%, #fff);
 
   /* rink accent (bar) and fill */
-  --rk-macquarie: color-mix(in srgb, var(--cyan) 70%, #fff);
-  --rk-icezoo: color-mix(in srgb, var(--icy) 80%, var(--cyan));
+  --green: #6DB88F;
+  --rk-macquarie: color-mix(in srgb, var(--icy) 50%, var(--cyan)); /* blue */
+  --rk-icezoo: var(--green);                                       /* green */
   --rk-canterbury: color-mix(in srgb, var(--candy) 60%, #fff);
-  --fill-macquarie: color-mix(in srgb, var(--cyan) 12%, #fff);
-  --fill-icezoo: color-mix(in srgb, var(--icy) 30%, #fff);
+  --fill-macquarie: color-mix(in srgb, var(--icy) 45%, #fff);
+  --fill-icezoo: color-mix(in srgb, var(--green) 18%, #fff);
   --fill-canterbury: color-mix(in srgb, var(--mist) 60%, #fff);
 
-  /* Session-type colours (cards, pills, day-panel cards): the left bar always shows the type,
-     the fill shows the type unless a friend / op / planned visit takes it over. */
-  --green: #6DB88F;                                       /* public, flat rate, cheap skate, disco */
-  --bar-public: var(--green);
-  --fill-public: color-mix(in srgb, var(--green) 20%, #fff);
-  --bar-figure: color-mix(in srgb, var(--icy) 55%, var(--cyan)); /* blue, from Icy Blue + Pacific Cyan */
-  --fill-figure: color-mix(in srgb, var(--icy) 55%, #fff);
 
   --serif-display: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
   --serif: "EB Garamond", Garamond, Georgia, serif;
@@ -270,6 +264,6 @@ main { grid-template-columns: minmax(0, 1fr); }
 .key-planned { background: color-mix(in srgb, var(--icy) 55%, #fff); color: #2f6f80; }
 .profile.friend .days button[aria-pressed="true"] { background: var(--friend-fill); color: var(--friend-ink); box-shadow: inset 0 0 0 1px var(--sun); }
 
-/* Legend: session types */
-.key-public { background: var(--fill-public); box-shadow: inset 3px 0 0 var(--bar-public); padding-left: 8px; }
-.key-figure { background: var(--fill-figure); box-shadow: inset 3px 0 0 var(--bar-figure); padding-left: 8px; }
+/* Legend: rinks */
+.key-macquarie { background: var(--fill-macquarie); box-shadow: inset 3px 0 0 var(--rk-macquarie); padding-left: 8px; }
+.key-icezoo { background: var(--fill-icezoo); box-shadow: inset 3px 0 0 var(--rk-icezoo); padding-left: 8px; }

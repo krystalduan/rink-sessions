@@ -133,8 +133,8 @@ const friendTag = (s) => s.friends.length ? `<span class="friend-tag">★ ${name
 const plannedTag = (s) => s.planned ? '<span class="planned-tag">✓ Planned visit</span>' : '';
 
 const rinkOf = (id) => state.meta.rinks.find((r) => r.id === id);
-// Colour by session type (figure blue, public/flat rate/cheap skate/disco green); the rink is in the text.
-const rkStyle = (s) => `--rk: var(--bar-${s.category}); --fill: var(--fill-${s.category})`;
+// Colour by rink: Macquarie blue, Alexandria (Ice Zoo) green.
+const rkStyle = (s) => `--rk: var(--rk-${s.rink}); --fill: var(--fill-${s.rink})`;
 function skates(s, { long = false } = {}) {
   if (!s.busy) return long ? '<span class="skates none">Not rated yet</span>' : '';
   const scale = state.meta.busyScale.find((b) => b.level === s.busy.level);
@@ -184,7 +184,7 @@ function render() {
   $('#main').classList.toggle('with-panel', showPanel);
   if (showPanel) renderPanel(panel);
 
-  $('#legend').innerHTML = '<span class="key key-public">Public · flat rate · cheap skate · disco</span><span class="key key-figure">Figure</span><span class="key key-friend">★ Friend there</span><span class="key key-op">⚠ Op there</span><span class="key key-planned">✓ Planned visit</span><b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
+  $('#legend').innerHTML = '<span class="key key-macquarie">Macquarie</span><span class="key key-icezoo">Alexandria</span><span class="key key-friend">★ Friend there</span><span class="key key-op">⚠ Op there</span><span class="key key-planned">✓ Planned visit</span><b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
   const times = Object.values(state.sources).map((s) => Date.parse(s.fetchedAt)).filter(Boolean);
   const pending = Object.entries(state.sources).filter(([id, s]) => state.rinks.has(id) && s.pending?.length)
     .map(([id, s]) => `${rinkOf(id).short} hasn't published ${s.pending.map((m) => MONTHS[Number(m.slice(5)) - 1]).join(', ')} yet`);
