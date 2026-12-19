@@ -1,0 +1,840 @@
+{
+ "rink": "macquarie",
+ "month": "2027-01",
+ "savedAt": "2026-12-19T02:25:01.238Z",
+ "sessions": [
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-01",
+   "title": "Public Session",
+   "date": "2027-01-01",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-01",
+   "title": "Public Session",
+   "date": "2027-01-01",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "4n7pd6823eugcjk9mvfsk6i3ms@google.com",
+   "title": "Public Session",
+   "date": "2027-01-01",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "2t1snajmcet4caenc93auqqjac@google.com",
+   "title": "Public Session",
+   "date": "2027-01-02",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "2kkujmp3c0f26n8um253rs76pr@google.com",
+   "title": "Public Session",
+   "date": "2027-01-02",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "1jm0b960en2ro9fdtd56225hl8@google.com",
+   "title": "Public Session",
+   "date": "2027-01-02",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "40g6u7d23kc1lgr1djonhfgmru@google.com",
+   "title": "Public Session",
+   "date": "2027-01-02",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "g88p92f6qaqgil93nlkk1en6nr@google.com_2027-01-03",
+   "title": "Public Session",
+   "date": "2027-01-03",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "ah5lintgc5f8pjc5sc29j2tb02@google.com_2027-01-03",
+   "title": "Public Session",
+   "date": "2027-01-03",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "sofl8lbinuga82si2c5e26kuig@google.com_2027-01-03",
+   "title": "Public Session",
+   "date": "2027-01-03",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-04",
+   "title": "Public Session",
+   "date": "2027-01-04",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-04",
+   "title": "Disco Session",
+   "date": "2027-01-04",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-04",
+   "title": "Public Session",
+   "date": "2027-01-04",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "039i6g4g6o52ukoks4lputi4ga@google.com",
+   "title": "Public Session",
+   "date": "2027-01-04",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-05",
+   "title": "Public Session",
+   "date": "2027-01-05",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-05",
+   "title": "Public Session",
+   "date": "2027-01-05",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-05",
+   "title": "Public Session",
+   "date": "2027-01-05",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-05",
+   "title": "Public Session",
+   "date": "2027-01-05",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-06",
+   "title": "Public Session",
+   "date": "2027-01-06",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-06",
+   "title": "Disco Session",
+   "date": "2027-01-06",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-06",
+   "title": "Public Session",
+   "date": "2027-01-06",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-06",
+   "title": "Public Session",
+   "date": "2027-01-06",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-07",
+   "title": "Public Session",
+   "date": "2027-01-07",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-07",
+   "title": "Public Session",
+   "date": "2027-01-07",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-07",
+   "title": "Public Session",
+   "date": "2027-01-07",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-07",
+   "title": "Public Session",
+   "date": "2027-01-07",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-08",
+   "title": "Public Session",
+   "date": "2027-01-08",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-08",
+   "title": "Disco Session",
+   "date": "2027-01-08",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-08",
+   "title": "Public Session",
+   "date": "2027-01-08",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "4r92ohavarpf886lvvalg712dq@google.com",
+   "title": "Public Session",
+   "date": "2027-01-08",
+   "start": "17:30",
+   "end": "19:30"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-08",
+   "title": "Disco Session",
+   "date": "2027-01-08",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "5b0qioi4qqrik1ukfu3r12mqnp@google.com_2027-01-09",
+   "title": "Public Session",
+   "date": "2027-01-09",
+   "start": "08:30",
+   "end": "10:30"
+  },
+  {
+   "sourceId": "332p679i92oc2su9m6s2t7gadg@google.com_2027-01-09",
+   "title": "Public Session",
+   "date": "2027-01-09",
+   "start": "11:30",
+   "end": "13:30"
+  },
+  {
+   "sourceId": "1bsdt9ej2k1q060muaolj2s1k0@google.com_2027-01-09",
+   "title": "Public Session",
+   "date": "2027-01-09",
+   "start": "14:30",
+   "end": "16:30"
+  },
+  {
+   "sourceId": "4epq815gv51kpnk9t9hfuu48q5@google.com_2027-01-09",
+   "title": "Public Session",
+   "date": "2027-01-09",
+   "start": "17:30",
+   "end": "19:30"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-09",
+   "title": "Disco Session",
+   "date": "2027-01-09",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "g88p92f6qaqgil93nlkk1en6nr@google.com_2027-01-10",
+   "title": "Public Session",
+   "date": "2027-01-10",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "ah5lintgc5f8pjc5sc29j2tb02@google.com_2027-01-10",
+   "title": "Public Session",
+   "date": "2027-01-10",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "sofl8lbinuga82si2c5e26kuig@google.com_2027-01-10",
+   "title": "Public Session",
+   "date": "2027-01-10",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-11",
+   "title": "Public Session",
+   "date": "2027-01-11",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-11",
+   "title": "Public Session",
+   "date": "2027-01-11",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-11",
+   "title": "Public Session",
+   "date": "2027-01-11",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-12",
+   "title": "Public Session",
+   "date": "2027-01-12",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-12",
+   "title": "Disco Session",
+   "date": "2027-01-12",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-12",
+   "title": "Public Session",
+   "date": "2027-01-12",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-12",
+   "title": "Public Session",
+   "date": "2027-01-12",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-13",
+   "title": "Public Session",
+   "date": "2027-01-13",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-13",
+   "title": "Public Session",
+   "date": "2027-01-13",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-13",
+   "title": "Public Session",
+   "date": "2027-01-13",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-13",
+   "title": "Public Session",
+   "date": "2027-01-13",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-14",
+   "title": "Public Session",
+   "date": "2027-01-14",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-14",
+   "title": "Disco Session",
+   "date": "2027-01-14",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-14",
+   "title": "Public Session",
+   "date": "2027-01-14",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-14",
+   "title": "Public Session",
+   "date": "2027-01-14",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-15",
+   "title": "Public Session",
+   "date": "2027-01-15",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-15",
+   "title": "Public Session",
+   "date": "2027-01-15",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-15",
+   "title": "Public Session",
+   "date": "2027-01-15",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-15",
+   "title": "Disco Session",
+   "date": "2027-01-15",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "5b0qioi4qqrik1ukfu3r12mqnp@google.com_2027-01-16",
+   "title": "Public Session",
+   "date": "2027-01-16",
+   "start": "08:30",
+   "end": "10:30"
+  },
+  {
+   "sourceId": "332p679i92oc2su9m6s2t7gadg@google.com_2027-01-16",
+   "title": "Public Session",
+   "date": "2027-01-16",
+   "start": "11:30",
+   "end": "13:30"
+  },
+  {
+   "sourceId": "1bsdt9ej2k1q060muaolj2s1k0@google.com_2027-01-16",
+   "title": "Public Session",
+   "date": "2027-01-16",
+   "start": "14:30",
+   "end": "16:30"
+  },
+  {
+   "sourceId": "4epq815gv51kpnk9t9hfuu48q5@google.com_2027-01-16",
+   "title": "Public Session",
+   "date": "2027-01-16",
+   "start": "17:30",
+   "end": "19:30"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-16",
+   "title": "Disco Session",
+   "date": "2027-01-16",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "g88p92f6qaqgil93nlkk1en6nr@google.com_2027-01-17",
+   "title": "Public Session",
+   "date": "2027-01-17",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "ah5lintgc5f8pjc5sc29j2tb02@google.com_2027-01-17",
+   "title": "Public Session",
+   "date": "2027-01-17",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "sofl8lbinuga82si2c5e26kuig@google.com_2027-01-17",
+   "title": "Public Session",
+   "date": "2027-01-17",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-18",
+   "title": "Public Session",
+   "date": "2027-01-18",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-18",
+   "title": "Disco Session",
+   "date": "2027-01-18",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-18",
+   "title": "Public Session",
+   "date": "2027-01-18",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-19",
+   "title": "Public Session",
+   "date": "2027-01-19",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-19",
+   "title": "Public Session",
+   "date": "2027-01-19",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-19",
+   "title": "Public Session",
+   "date": "2027-01-19",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-19",
+   "title": "Public Session",
+   "date": "2027-01-19",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-20",
+   "title": "Public Session",
+   "date": "2027-01-20",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-20",
+   "title": "Disco Session",
+   "date": "2027-01-20",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-20",
+   "title": "Public Session",
+   "date": "2027-01-20",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-20",
+   "title": "Public Session",
+   "date": "2027-01-20",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-21",
+   "title": "Public Session",
+   "date": "2027-01-21",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-21",
+   "title": "Public Session",
+   "date": "2027-01-21",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-21",
+   "title": "Public Session",
+   "date": "2027-01-21",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-21",
+   "title": "Public Session",
+   "date": "2027-01-21",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-22",
+   "title": "Public Session",
+   "date": "2027-01-22",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-22",
+   "title": "Disco Session",
+   "date": "2027-01-22",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-22",
+   "title": "Public Session",
+   "date": "2027-01-22",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-22",
+   "title": "Disco Session",
+   "date": "2027-01-22",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "5b0qioi4qqrik1ukfu3r12mqnp@google.com_2027-01-23",
+   "title": "Public Session",
+   "date": "2027-01-23",
+   "start": "08:30",
+   "end": "10:30"
+  },
+  {
+   "sourceId": "332p679i92oc2su9m6s2t7gadg@google.com_2027-01-23",
+   "title": "Public Session",
+   "date": "2027-01-23",
+   "start": "11:30",
+   "end": "13:30"
+  },
+  {
+   "sourceId": "1bsdt9ej2k1q060muaolj2s1k0@google.com_2027-01-23",
+   "title": "Public Session",
+   "date": "2027-01-23",
+   "start": "14:30",
+   "end": "16:30"
+  },
+  {
+   "sourceId": "4epq815gv51kpnk9t9hfuu48q5@google.com_2027-01-23",
+   "title": "Public Session",
+   "date": "2027-01-23",
+   "start": "17:30",
+   "end": "19:30"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-23",
+   "title": "Disco Session",
+   "date": "2027-01-23",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "g88p92f6qaqgil93nlkk1en6nr@google.com_2027-01-24",
+   "title": "Public Session",
+   "date": "2027-01-24",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "ah5lintgc5f8pjc5sc29j2tb02@google.com_2027-01-24",
+   "title": "Public Session",
+   "date": "2027-01-24",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "sofl8lbinuga82si2c5e26kuig@google.com_2027-01-24",
+   "title": "Public Session",
+   "date": "2027-01-24",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-25",
+   "title": "Public Session",
+   "date": "2027-01-25",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-25",
+   "title": "Public Session",
+   "date": "2027-01-25",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-25",
+   "title": "Public Session",
+   "date": "2027-01-25",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-26",
+   "title": "Public Session",
+   "date": "2027-01-26",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-26",
+   "title": "Public Session",
+   "date": "2027-01-26",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-26",
+   "title": "Public Session",
+   "date": "2027-01-26",
+   "start": "16:30",
+   "end": "18:30"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-27",
+   "title": "Public Session",
+   "date": "2027-01-27",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-27",
+   "title": "Public Session",
+   "date": "2027-01-27",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-27",
+   "title": "Public Session",
+   "date": "2027-01-27",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-27",
+   "title": "Public Session",
+   "date": "2027-01-27",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-28",
+   "title": "Public Session",
+   "date": "2027-01-28",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-28",
+   "title": "Disco Session",
+   "date": "2027-01-28",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-28",
+   "title": "Public Session",
+   "date": "2027-01-28",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "bih6dfpfqg77kb34352o3d28ub@google.com_2027-01-28",
+   "title": "Public Session",
+   "date": "2027-01-28",
+   "start": "18:00",
+   "end": "20:00"
+  },
+  {
+   "sourceId": "9tpd7h0c93c0ar04ffbu3cjabt@google.com_2027-01-29",
+   "title": "Public Session",
+   "date": "2027-01-29",
+   "start": "09:00",
+   "end": "11:00"
+  },
+  {
+   "sourceId": "3l612kkf3q05jkmsnlp1vvnlh1@google.com_2027-01-29",
+   "title": "Public Session",
+   "date": "2027-01-29",
+   "start": "12:00",
+   "end": "14:00"
+  },
+  {
+   "sourceId": "haiad9nfmmes6ed45lepap6uf1@google.com_2027-01-29",
+   "title": "Public Session",
+   "date": "2027-01-29",
+   "start": "15:00",
+   "end": "17:00"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-29",
+   "title": "Disco Session",
+   "date": "2027-01-29",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "5b0qioi4qqrik1ukfu3r12mqnp@google.com_2027-01-30",
+   "title": "Public Session",
+   "date": "2027-01-30",
+   "start": "08:30",
+   "end": "10:30"
+  },
+  {
+   "sourceId": "332p679i92oc2su9m6s2t7gadg@google.com_2027-01-30",
+   "title": "Public Session",
+   "date": "2027-01-30",
+   "start": "11:30",
+   "end": "13:30"
+  },
+  {
+   "sourceId": "1bsdt9ej2k1q060muaolj2s1k0@google.com_2027-01-30",
+   "title": "Public Session",
+   "date": "2027-01-30",
+   "start": "14:30",
+   "end": "16:30"
+  },
+  {
+   "sourceId": "4epq815gv51kpnk9t9hfuu48q5@google.com_2027-01-30",
+   "title": "Public Session",
+   "date": "2027-01-30",
+   "start": "17:30",
+   "end": "19:30"
+  },
+  {
+   "sourceId": "jla7ed7cms5qjl5io373a96o9t@google.com_2027-01-30",
+   "title": "Disco Session",
+   "date": "2027-01-30",
+   "start": "20:30",
+   "end": "22:30"
+  },
+  {
+   "sourceId": "g88p92f6qaqgil93nlkk1en6nr@google.com_2027-01-31",
+   "title": "Public Session",
+   "date": "2027-01-31",
+   "start": "11:00",
+   "end": "13:00"
+  },
+  {
+   "sourceId": "ah5lintgc5f8pjc5sc29j2tb02@google.com_2027-01-31",
+   "title": "Public Session",
+   "date": "2027-01-31",
+   "start": "13:45",
+   "end": "15:45"
+  },
+  {
+   "sourceId": "sofl8lbinuga82si2c5e26kuig@google.com_2027-01-31",
+   "title": "Public Session",
+   "date": "2027-01-31",
+   "start": "16:30",
+   "end": "18:30"
+  }
+ ]
+}

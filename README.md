@@ -31,6 +31,14 @@ The rinks publish monthly, so the public site is a static build refreshed on a s
 - runs the tests, then `npm run build:static`, which fetches every rink once (the Monday before the 1st of this month to the end of the month after next) and writes `dist/` with the sessions saved as `dist/api/sessions.json`
 - **fails without publishing if a rink can't be read**, so the last good version stays live (GitHub emails you about the failed run)
 
+**Macquarie blocks GitHub's servers** (HTTP 403), so the build falls back to saved copies in `data/snapshots/`. Refresh them from your own computer every couple of weeks; pushing also republishes the site:
+
+```sh
+npm run snapshot && git add data/snapshots && git commit -m "Update timetables" && git push
+```
+
+The site's footer shows when its timetables were last fetched. A month with no saved copy (and no live access) counts as "not published yet", except the current month, which fails the build.
+
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**. The repo must be public (or on GitHub Pro). The site appears at `https://<user>.github.io/rink-sessions/`.
 
 In the static site, people and planned visits work as usual (they're in the browser); busyness ratings and manual sessions come from `data/*.json` at build time, so edit those files and push to update them. There's no Edit button.

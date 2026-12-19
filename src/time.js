@@ -46,3 +46,14 @@ export function monthsBetween(from, to) {
 export const pad = (n) => String(n).padStart(2, '0');
 export const isDate = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 export const isClock = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+const addDaysTo = (date, n) => { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/** Dates the published site covers: the Monday on/before the 1st of this month to the end of the month after next. */
+export function publishWindow(today = todayInSydney()) {
+  const [y, m] = today.split('-').map(Number);
+  const first = `${today.slice(0, 7)}-01`;
+  const from = addDaysTo(first, -((dayOfWeek(first) + 6) % 7));
+  const to = new Date(Date.UTC(y, m + 2, 0)).toISOString().slice(0, 10);
+  return { from, to, currentMonth: today.slice(0, 7), months: monthsBetween(from, to) };
+}

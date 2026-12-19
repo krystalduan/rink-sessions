@@ -127,3 +127,28 @@ test('session service: weekly manual sessions fill gaps and merge with feed copi
     RINKS.macquarie.adapter = orig.m; RINKS.icezoo.adapter = orig.i;
   }
 });
+
+test('snapshot fallback: live first, saved copy when blocked, pending for other months', async () => {
+  const { mkdtemp } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { withSnapshotFallback, writeSnapshot } = await import('../src/snapshot.js');
+  const dir = await mkdtemp(join(tmpdir(), 'snap-'));
+  await writeSnapshot(dir, 'macquarie', '2026-12', [{ title: 'Public Session', date: '2026-12-05', start: '14:30', end: '16:30' }], '2026-12-01T00:00:00Z');
+  const cache = withSnapshotFallback({ dir, currentMonth: '2026-12' });
+  const blocked = async () => { throw new Error('HTTP 403 from macquarieicerink.com.au'); };
+
+  const live = await cache('macquarie:2026-12', async () => [{ live: true }]);
+  assert.deepEqual([live.value, live.error], [[{ live: true }], null]);
+
+  const saved = await cache('macquarie:2026-12', blocked);
+  assert.equal(saved.error, null);
+  assert.equal(saved.value.length, 1);
+  assert.equal(saved.dataAt, Date.parse('2026-12-01T00:00:00Z'));
+
+  const future = await cache('macquarie:2027-02', blocked);
+  assert.match(future.error, /published yet/, 'other months without a copy count as pending');
+
+  const current = await cache('icezoo:2026-12', blocked);
+  assert.match(current.error, /HTTP 403.*no saved copy/, 'current month without a copy fails');
+});
