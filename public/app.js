@@ -198,10 +198,8 @@ function render() {
 
   $('#legend').innerHTML = '<span class="key key-macquarie">Macquarie</span><span class="key key-icezoo">Alexandria</span><span class="key key-friend">★ Friend there</span><span class="key key-op">⚠ Op there</span><span class="key key-planned">✓ Planned visit</span><b>Busyness</b> ' + meta.busyScale.map((b) => `<span>${'⛸'.repeat(b.level)} ${esc(b.range)}</span>`).join('');
   const times = Object.values(state.sources).map((s) => Date.parse(s.fetchedAt)).filter(Boolean);
-  const pending = Object.entries(state.sources).filter(([id, s]) => state.rinks.has(id) && s.pending?.length)
-    .map(([id, s]) => `${rinkOf(id).short} hasn't published ${s.pending.map((m) => MONTHS[Number(m.slice(5)) - 1]).join(', ')} yet`);
   const cover = STATIC && meta.coverage ? `covers ${dayNum(meta.coverage.from)} ${MONTHS[monthIdx(meta.coverage.from)].slice(0, 3)} – ${dayNum(meta.coverage.to)} ${MONTHS[monthIdx(meta.coverage.to)].slice(0, 3)}` : '';
-  $('#status').textContent = [times.length && `Timetables checked ${ago(Math.min(...times))}`, cover, ...pending].filter(Boolean).join(' · ');
+  $('#status').textContent = [times.length && `Timetables checked ${ago(Math.min(...times))}`, cover].filter(Boolean).join(' · ');
 }
 
 function ago(t) {
@@ -260,6 +258,23 @@ function layoutLanes(list) {
   return out;
 }
 
+// Months in view that a selected rink hasn't published yet (week view: the week's months; month view: that month).
+function unpublishedNotes() {
+  const months = state.view === 'week'
+    ? [...new Set(WEEK_ORDER.map((_, i) => addDays(mondayOf(state.anchor), i).slice(0, 7)))]
+    : [state.anchor.slice(0, 7)];
+  const notes = [];
+  for (const r of state.meta.rinks) {
+    const pending = state.sources[r.id]?.pending || [];
+    if (!state.rinks.has(r.id)) continue;
+    for (const m of months.filter((x) => pending.includes(x))) {
+      notes.push(`<b>${esc(r.short)}</b>: session times not published for ${MONTHS[Number(m.slice(5)) - 1]}`);
+    }
+  }
+  return notes;
+}
+const notesHtml = (notes) => notes.length ? `<div class="unpublished">${notes.join('<br>')}</div>` : '';
+
 function renderWeek(cal) {
   const from = mondayOf(state.anchor);
   const days = WEEK_ORDER.map((_, i) => addDays(from, i));
@@ -288,8 +303,9 @@ function renderWeek(cal) {
     html += '</div>';
   }
   html += '</div></div>';
-  cal.innerHTML = html;
-  if (!list.length && !state.loading) cal.insertAdjacentHTML('beforeend', '<div class="empty">No matching sessions this week.</div>');
+  const notes = unpublishedNotes();
+  cal.innerHTML = notesHtml(notes) + html;
+  if (!list.length && !notes.length && !state.loading) cal.insertAdjacentHTML('beforeend', '<div class="empty">No matching sessions this week.</div>');
 }
 
 function renderMonth(cal) {
@@ -310,7 +326,7 @@ function renderMonth(cal) {
       shown.map((s) => `<span class="pill ${cls(s)}" style="${rkStyle(s)}">${s.planned ? '✓ ' : ''}${s.friends.length ? '★ ' : ''}${fmtTime(s.start)} ${esc(s.kind)} · ${esc(rinkOf(s.rink).abbr)}</span>`).join('') +
       (items.length > shown.length ? `<span class="more">+${items.length - shown.length} more</span>` : '') + '</button>';
   }
-  cal.innerHTML = html + '</div></div>';
+  cal.innerHTML = notesHtml(unpublishedNotes()) + html + '</div></div>';
 }
 
 function cardHtml(s) {

@@ -102,6 +102,8 @@ main.with-panel { grid-template-columns: minmax(0, 1fr) 320px; }
 @media (max-width: 900px) { main.with-panel { grid-template-columns: 1fr; } }
 .cal { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); overflow: auto; min-height: 200px; }
 .loading, .empty { padding: 40px; text-align: center; color: var(--muted); }
+.unpublished { padding: 10px 14px; border-bottom: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
+.unpublished b { color: var(--text); }
 
 /* Week view */
 .week { min-width: 760px; }

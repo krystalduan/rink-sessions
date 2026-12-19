@@ -19,7 +19,6 @@ To rate busyness, click **Edit** and enter the token. If `ADMIN_TOKEN` isn't set
 
 Data lives in `data/*.json`:
 - `busyness.json`: busyness estimates
-- `manual-sessions.json`: sessions the rinks' calendars leave out. Use `"date": "2026-12-24"` for a one-off, or `"dow": 2` (0 = Sunday) for every week, with optional `from`, `until` and `except: [dates]`. Where the rink's own feed has the same session, the two copies merge.
 
 **People and planned visits are saved in each visitor's own browser**, never on the server or in the repo, so everyone starts with an empty list and manages their own. Use **People → Export / Import** to move them to another browser. An older `data/ops.json` (git-ignored) can be brought in with **Import**.
 
@@ -41,7 +40,7 @@ The site's footer shows when its timetables were last fetched. A month with no s
 
 One-time setup: repo **Settings → Pages → Source: GitHub Actions**. The repo must be public (or on GitHub Pro). The site appears at `https://<user>.github.io/rink-sessions/`.
 
-In the static site, people and planned visits work as usual (they're in the browser); busyness ratings and manual sessions come from `data/*.json` at build time, so edit those files and push to update them. There's no Edit button.
+In the static site, people and planned visits work as usual (they're in the browser); busyness ratings come from `data/*.json` at build time, so edit those files and push to update them. There's no Edit button.
 
 Try the build locally: `npm run build:static`, then serve `dist/` with any static file server.
 

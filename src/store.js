@@ -1,4 +1,4 @@
-// Tiny JSON-file store for shared data (ops profiles, busyness estimates, manual sessions).
+// Tiny JSON-file store for shared data (ops profiles, busyness estimates).
 // Reads from `dir` first, then falls back to `seedDir` (the repo's data/ folder), so a fresh
 // persistent volume starts with the committed defaults. Writes always go to `dir`.
 // Swap for Postgres/SQLite when going public; see DESIGN.md.

@@ -105,24 +105,17 @@ test('session service: merges rinks, drops "other", attaches busyness (date beat
   }
 });
 
-test('session service: weekly manual sessions fill gaps and merge with feed copies', async () => {
-  const store = {
-    async read(name, d) {
-      if (name === 'manual-sessions') return [{ rink: 'macquarie', dow: 2, start: '18:00', end: '20:00', title: 'Public Session', note: 'manual' }];
-      return d;
-    },
-  };
+test('session service: a month with no sessions counts as not published', async () => {
   const { RINKS } = await import('../src/rinks.js');
   const orig = { m: RINKS.macquarie.adapter, i: RINKS.icezoo.adapter };
-  RINKS.macquarie.adapter = { fetchMonth: async () => macquarie.parse(fixture) };
+  RINKS.macquarie.adapter = { fetchMonth: async (y, m) => (m === 12 ? macquarie.parse(fixture) : []) };
   RINKS.icezoo.adapter = { fetchMonth: async () => [] };
   try {
-    const svc = createSessionService({ cache: createCache(), store });
-    const { sessions } = await svc.getSessions({ from: '2026-12-01', to: '2026-12-31' });
-    const tue6 = sessions.filter((s) => s.rink === 'macquarie' && s.dow === 2 && s.start === '18:00');
-    assert.deepEqual(tue6.map((s) => s.date), ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29']);
-    assert.equal(tue6.find((s) => s.date === '2026-12-15').manual, true, 'gap filled manually');
-    assert.equal(tue6.find((s) => s.date === '2026-12-08').manual, undefined, 'feed copy wins');
+    const svc = createSessionService({ cache: createCache(), store: { async read(_, d) { return d; } } });
+    const { sources } = await svc.getSessions({ from: '2026-12-01', to: '2027-01-31' });
+    assert.deepEqual(sources.macquarie.pending, ['2027-01']);
+    assert.deepEqual(sources.icezoo.pending, ['2026-12', '2027-01']);
+    assert.equal(sources.icezoo.ok, true);
   } finally {
     RINKS.macquarie.adapter = orig.m; RINKS.icezoo.adapter = orig.i;
   }
