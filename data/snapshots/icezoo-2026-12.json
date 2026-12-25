@@ -1,7 +1,7 @@
 {
  "rink": "icezoo",
  "month": "2026-12",
- "savedAt": "2026-12-24T23:00:09.741Z",
+ "savedAt": "2026-12-25T23:01:29.423Z",
  "sessions": [
   {
    "sourceId": "2026-11-30|06:00|08:45|Figure Skating Practice",
@@ -1244,12 +1244,12 @@
    "note": "Everyone Welcome-Recreational Skating"
   },
   {
-   "sourceId": "2026-12-28|16:00|17:30|Figure Skating Practice",
-   "title": "Figure Skating Practice",
+   "sourceId": "2026-12-28|16:00|17:30|Open General Skating (All Welcome)",
+   "title": "Open General Skating (All Welcome)",
    "date": "2026-12-28",
    "start": "16:00",
    "end": "17:30",
-   "note": "Figure & Hockey Skating Practice (No Sticks/Pucks) PRIVATE PRACTICE/COACHING SESSION Recreational/Public Skating Not Permitted"
+   "note": "Everyone Welcome-Recreational Skating"
   },
   {
    "sourceId": "2026-12-29|16:00|18:00|Figure Skating Practice",
